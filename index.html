@@ -344,7 +344,6 @@ window.MathJax = {
       <label for="variant" data-i18n="variant"></label>
       <input id="variant" type="text" inputmode="numeric" autocomplete="off" maxlength="5">
       <button class="btn" id="open" type="button" data-i18n="open"></button>
-      <button class="btn toggle" id="book" type="button" data-i18n="book"></button>
       <span class="msg" id="variant-msg" role="alert"></span>
     </div>
     <div class="level">
@@ -1034,12 +1033,12 @@ if (typeof module !== 'undefined') module.exports = Core;
     ru: {
       title: 'Формулы логики предикатов в модели',
       lead: 'Фигуры образуют универсум модели M. Найдите интерпретацию символов, оцените формулы, отметьте фигуры, на которых формула истинна, и запишите фразы на языке логики предикатов.',
-      variant: 'Вариант', open: 'Открыть', book: 'Упражнение 9.15', newTask: 'Новое задание',
+      variant: 'Вариант', open: 'Открыть', newTask: 'Новое задание',
       level: 'Сложность', easy: 'Лёгкое', medium: 'Среднее', hard: 'Сложное',
       symLabel: 'Символы в формулах', symC: 'константы a, b',
       tabs: { int: 'Интерпретация', truth: 'Верно или неверно', mark: 'Отметить фигуры', tr: 'Перевод' },
       guides: 'Показать уровни', secModel: 'Модель', semHead: 'Напоминание о семантике',
-      badVariant: 'Номер варианта: целое число от 1 до 99999.',
+      badVariant: 'Номер варианта: целое число от 0 до 99999.',
       figs: { tri: ['белый треугольник', 'чёрный треугольник'], sq: ['белый квадрат', 'чёрный квадрат'], cir: ['белый круг', 'чёрный круг'] },
       ariaModel: function (s) { return 'Фигуры по часовой стрелке, начиная с верхней: ' + s; },
       interpHead: 'Интерпретация',
@@ -1099,12 +1098,12 @@ if (typeof module !== 'undefined') module.exports = Core;
     en: {
       title: 'First-Order Formulas in a Model',
       lead: 'The figures form the domain of the model M. Find the interpretation of the symbols, evaluate formulas, mark the figures a formula is true of, and translate phrases into first-order logic.',
-      variant: 'Variant', open: 'Open', book: 'Textbook exercise', newTask: 'New task',
+      variant: 'Variant', open: 'Open', newTask: 'New task',
       level: 'Difficulty', easy: 'Easy', medium: 'Medium', hard: 'Hard',
       symLabel: 'Symbols in formulas', symC: 'constants a, b',
       tabs: { int: 'Interpretation', truth: 'True or false', mark: 'Mark the figures', tr: 'Translation' },
       guides: 'Show levels', secModel: 'Model', semHead: 'Semantics reminder',
-      badVariant: 'Variant number: a whole number from 1 to 99999.',
+      badVariant: 'Variant number: a whole number from 0 to 99999.',
       figs: { tri: ['white triangle', 'black triangle'], sq: ['white square', 'black square'], cir: ['white circle', 'black circle'] },
       ariaModel: function (s) { return 'Figures clockwise from the topmost one: ' + s; },
       interpHead: 'Interpretation',
@@ -1328,9 +1327,8 @@ if (typeof module !== 'undefined') module.exports = Core;
     [].forEach.call(document.querySelectorAll('[data-i18n-aria]'), function (e) { e.setAttribute('aria-label', T(e.getAttribute('data-i18n-aria'))); });
     [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
     [].forEach.call(document.querySelectorAll('[data-level]'), function (b) { b.setAttribute('aria-pressed', String(!!seed && b.getAttribute('data-level') === level)); });
-    $('book').setAttribute('aria-pressed', String(!seed));
     $('guides').setAttribute('aria-pressed', String(guides));
-    $('variant').value = seed || '';
+    $('variant').value = seed;
     var box = $('syms'); box.innerHTML = '';
     ['P'].concat(SYMS.split('')).forEach(function (c) {
       var l = el('label', 'chk'), i = el('input'); i.type = 'checkbox';
@@ -1778,7 +1776,6 @@ if (typeof module !== 'undefined') module.exports = Core;
     seed = +s; start();
   });
   $('variant').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('open').click(); });
-  $('book').addEventListener('click', function () { seed = 0; start(); });
   $('new').addEventListener('click', function () { var s; do { s = rnd(); } while (s === seed); seed = s; start(); });
   $('guides').addEventListener('click', function () { guides = !guides; render(); });
   [].forEach.call(document.querySelectorAll('[data-level]'), function (b) {
