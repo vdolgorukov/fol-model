@@ -297,6 +297,7 @@ ul.ex li{margin:.25rem 0;line-height:1.7}
 .card.active .palette{display:flex}
 .card .preview{margin-top:.5rem}
 .preview.muted{color:var(--muted)}
+.preview{overflow-x:auto;overflow-y:hidden}
 .scope{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.7rem}
 .grid thead .fig{width:1.5em;height:1.5em}
 .custom-row .btn{flex:0 0 auto}
@@ -639,7 +640,6 @@ var Core = (function () {
     ['diamond', 'kite', 'house4', 'trap', 'pent', 'pent2', 'hex', 'hex2'].forEach(function (lay) {
       var n = LAYOUTS[lay].length;
       for (var mask = 0; mask < (1 << n); mask++) {
-        if (n === 6 && mask % 3 === 1) continue;
         // формы подбираются так, чтобы одинаковых фигур не было, если это возможно
         var cnt = [0, 0], figs = [];
         for (var i = 0; i < n; i++) { var c = mask >> i & 1; figs.push([shapes[cnt[c]++ % 3], c]); }
@@ -648,19 +648,19 @@ var Core = (function () {
         REF.push(m);
       }
     });
-    REF.sort(function (p, q) { return (q.distinct ? 1 : 0) - (p.distinct ? 1 : 0); }); // устойчиво: сначала ромб
+    // сначала модели без одинаковых фигур; порядок внутри частей важен: от него зависят задания
+    REF = REF.filter(function (m) { return m.distinct; }).concat(REF.filter(function (m) { return !m.distinct; }));
     return REF;
   }
   function withAB(m, a, b) { var o = {}; for (var k in m) o[k] = m[k]; o.a = a; o.b = b; return o; }
   // первая модель, где значения двух замкнутых формул расходятся, или null
   function distinguish(f, g, first) {
     if (first && ev(f, first, {}) !== ev(g, first, {})) return first;
-    var ms = refModels(), i, a, b, o, cs = symbols(f).c || symbols(g).c, heavy = qdepth(f) > 3;
+    var ms = refModels(), i, a, b, o, cs = symbols(f).c || symbols(g).c;
     for (i = 0; i < ms.length; i++) {
-      if (heavy && ms[i].n === 6 && i % 4) continue;
       if (!cs) { if (ev(f, ms[i], {}) !== ev(g, ms[i], {})) return ms[i]; continue; }
       for (a = 0; a < ms[i].n; a++) for (b = 0; b < ms[i].n; b++) {
-        if (a === b || (ms[i].n > 4 && (a + 2 * b + i) % 3)) continue;
+        if (a === b) continue;
         o = withAB(ms[i], a, b);
         if (ev(f, o, {}) !== ev(g, o, {})) return o;
       }
@@ -953,7 +953,9 @@ var Core = (function () {
     { l: 1, ru: 'все фигуры одного цвета', en: 'all figures have the same colour', refs: ['∀x∀y(P(x) ↔ P(y))'] },
     // сложные
     { l: 2, book: 1, ru: 'между двумя фигурами всегда лежит фигура отличного от них цвета', en: 'between two figures there always lies a figure of a colour different from theirs',
-      refs: ['∀x∀y∀z(B(x,y,z) → (¬(P(y) ↔ P(x)) ∧ ¬(P(y) ↔ P(z))))', '∀x∀z(∃y B(x,y,z) → ∃y(B(x,y,z) ∧ ¬(P(y) ↔ P(x)) ∧ ¬(P(y) ↔ P(z))))'] },
+      refs: ['∀x∀y∀z(B(x,y,z) → (¬(P(y) ↔ P(x)) ∧ ¬(P(y) ↔ P(z))))', '∀x∀z(∃y B(x,y,z) → ∃y(B(x,y,z) ∧ ¬(P(y) ↔ P(x)) ∧ ¬(P(y) ↔ P(z))))'],
+      noteRu: 'Имеются в виду фигуры, между которыми вообще что-то лежит. Между некоторыми фигурами, например соседними вершинами ромба, не лежит ничего.',
+      noteEn: 'This is about figures that have something between them at all. Some figures, such as adjacent vertices of the diamond, have nothing between them.' },
     { l: 2, ru: 'каждая чёрная фигура лежит между двумя белыми', en: 'every black figure lies between two white ones', refs: ['∀x(P(x) → ∃y∃z(B(y,x,z) ∧ ¬P(y) ∧ ¬P(z)))'] },
     { l: 2, ru: 'всякая фигура, ниже которой ничего нет, — чёрная', en: 'every figure with nothing below it is black', refs: ['∀x(¬∃y H(x,y) → P(x))'] },
     { l: 2, ru: 'любая белая фигура выше любой чёрной', en: 'every white figure is above every black one', refs: ['∀x∀y(¬P(x) ∧ P(y) → H(x,y))'] },
@@ -1075,10 +1077,12 @@ if (typeof module !== 'undefined') module.exports = Core;
       formula: 'Формула', none: 'ни на одной', noneAria: function (i) { return 'Формула ' + i + ' не истинна ни на одной фигуре'; }, cellAria: function (i, w) { return 'Формула ' + i + ' истинна, если x — ' + w; },
       few: 'С выбранными символами мало разных формул. Добавьте символы, чтобы заданий стало больше.',
       lgHit: 'верная отметка', lgExtra: 'лишняя отметка', lgMiss: 'пропущено',
-      trLead: 'Запишите фразы на языке логики предикатов. Подойдёт любая формула, равносильная образцу на всех расположениях и раскрасках фигур, которые бывают в тренажёре.',
-      phrase: 'Фраза', eqHint: 'Здесь понадобится равенство.', inputAria: 'Формула для фразы ',
-      trOk: 'Верно, формула подходит.', trOkRead: 'Верно. Фразу можно прочитать двумя способами, ваша формула передаёт один из них.',
+      trLead: 'Запишите фразы на языке логики предикатов. Подойдёт любая формула, равносильная образцу. Равносильность проверяется на всех расположениях фигур из тренажёра при любой раскраске, даже одноцветной; одинаковые фигуры при этом могут повторяться.',
+      phrase: 'Фраза', eqHint: 'Здесь удобно использовать равенство.', inputAria: 'Формула для фразы ',
+      trOk: 'Верно, формула подходит.',
       trHere: function (v) { return 'В модели этого задания фраза ' + (v ? 'истинна' : 'ложна') + '.'; },
+      other: 'Формула проверяется и на других расположениях.', otherB: 'Там B(x, y, z) означает, что x и z — два разных соседа y по кругу.', otherG: 'Там g(x, y) для разных фигур на одном уровне — самая верхняя фигура.',
+      closed: 'Переменная x не свободна в этой формуле, поэтому её значение не зависит от x.', blank: function (n) { return 'Без ответа: ' + n + '.'; },
       trBad: 'Формула не подходит.', trCounterCur: 'В модели этого задания', trCounter: 'В такой модели',
       trDiff: function (p, u) { return ' фраза ' + (p ? 'истинна' : 'ложна') + ', а ваша формула ' + (u ? 'истинна' : 'ложна') + '.'; },
       trFree: function (l) { return 'Свободные переменные: ' + l + '. Свяжите их кванторами.'; }, refAns: 'Образец:', refOr: 'Другое прочтение:',
@@ -1101,10 +1105,10 @@ if (typeof module !== 'undefined') module.exports = Core;
       between: function (x, y, z) { return y + ' лежит между ' + x + ' и ' + z; }, nbetween: function (x, y, z) { return y + ' не лежит между ' + x + ' и ' + z; },
       same: ' — одна и та же фигура', diff: ' — разные фигуры',
       both: 'обе части истинны', falsePart: 'есть ложная часть', truePart: 'есть истинная часть', noneTrue: 'обе части ложны',
-      anteF: 'посылка ложна', consT: 'заключение истинно', impF: 'посылка истинна, а заключение ложно', iffT: 'значения частей совпадают', iffF: 'значения частей разные',
+      anteF: 'антецедент ложен', consT: 'консеквент истинен', impF: 'антецедент истинен, а консеквент ложен', iffT: 'значения частей совпадают', iffF: 'значения частей разные',
       take: 'достаточно взять ', noFig: function (v) { return 'не подходит ни одна фигура ' + v; }, counter: 'контрпример: ', allFig: function (v) { return 'подходит любая фигура ' + v; },
       openVars: function (l) { return 'Переменные ' + l + ' свободны, поэтому проверяем все означивания.'; }, openOne: function (l) { return 'Переменная ' + l + ' свободна, поэтому проверяем все означивания.'; },
-      anteCases: 'посылка истинна только в этих случаях, и заключение в них тоже истинно:', anteNever: 'посылка всегда ложна', at: 'При ', andMore: function (k) { return 'и ещё случаев: ' + k; }
+      anteCases: 'антецедент истинен только в этих случаях, и консеквент в них тоже истинен:', anteNever: 'антецедент всегда ложен', at: 'При ', andMore: function (k) { return 'и ещё случаев: ' + k; }
     },
     en: {
       title: 'First-Order Formulas in a Model',
@@ -1141,10 +1145,12 @@ if (typeof module !== 'undefined') module.exports = Core;
       formula: 'Formula', none: 'none', noneAria: function (i) { return 'Formula ' + i + ' is true of no figure'; }, cellAria: function (i, w) { return 'Formula ' + i + ' is true when x is the ' + w; },
       few: 'The selected symbols give few different formulas. Add symbols to get more tasks.',
       lgHit: 'correct mark', lgExtra: 'extra mark', lgMiss: 'missed',
-      trLead: 'Translate the phrases into first-order logic. Any formula is accepted if it is equivalent to the sample on all arrangements and colourings used in this trainer.',
-      phrase: 'Phrase', eqHint: 'You will need equality here.', inputAria: 'Formula for phrase ',
-      trOk: 'Correct, the formula works.', trOkRead: 'Correct. The phrase can be read in two ways, and your formula expresses one of them.',
+      trLead: 'Translate the phrases into first-order logic. Any formula equivalent to the sample is accepted. Equivalence is tested on all arrangements used in this trainer with every colouring, even a single-coloured one, so identical figures may repeat.',
+      phrase: 'Phrase', eqHint: 'Equality is handy here.', inputAria: 'Formula for phrase ',
+      trOk: 'Correct, the formula works.',
       trHere: function (v) { return 'In the model of this task the phrase is ' + (v ? 'true' : 'false') + '.'; },
+      other: 'Formulas are also tested on other arrangements.', otherB: 'There B(x, y, z) means that x and z are the two different neighbours of y around the circle.', otherG: 'There g(x, y) for different figures on the same level is the topmost figure.',
+      closed: 'The variable x is not free in this formula, so its value does not depend on x.', blank: function (n) { return 'No answer: ' + n + '.'; },
       trBad: 'The formula does not work.', trCounterCur: 'In the model of this task', trCounter: 'In this model',
       trDiff: function (p, u) { return ' the phrase is ' + (p ? 'true' : 'false') + ', but your formula is ' + (u ? 'true' : 'false') + '.'; },
       trFree: function (l) { return 'Free variables: ' + l + '. Bind them with quantifiers.'; }, refAns: 'Sample:', refOr: 'Another reading:',
@@ -1157,7 +1163,7 @@ if (typeof module !== 'undefined') module.exports = Core;
         tok: function (e) { return 'Something is missing before “' + e.ch + '” (position ' + e.pos + ').'; },
         extra: function (e) { return 'Extra “)” (position ' + e.pos + ').'; },
         args: function (e) { return e.sym + ' needs arguments in parentheses (position ' + e.pos + ').'; },
-        arity: function (e) { return e.sym + ' takes ' + e.need + ' argument(s), but there are ' + e.got + ' here (position ' + e.pos + ').'; },
+        arity: function (e) { return e.sym + ' takes ' + e.need + (e.need === 1 ? ' argument' : ' arguments') + ', not ' + e.got + ' (position ' + e.pos + ').'; },
         term: function (e) { return 'A term is needed here (a variable, a constant, f(…) or g(…)), not “' + e.ch + '” (position ' + e.pos + ').'; },
         qvar: function (e) { return 'A quantifier must be followed by a variable (position ' + e.pos + ').'; },
         eq: function (e) { return 'A term alone is not a formula: a predicate or equality is needed before “' + e.ch + '” (position ' + e.pos + ').'; }
@@ -1266,6 +1272,31 @@ if (typeof module !== 'undefined') module.exports = Core;
   }
   function verdict(v) { return ' — <b>' + T(v ? 'T' : 'F') + '</b>'; }
   function li(html, kids) { return '<li>' + html + (kids && kids.length ? '<ul class="ex">' + kids.join('') + '</ul>' : '') + '</li>'; }
+  // краткое пояснение упирается во вложенный перебор («не подходит ни одна фигура»)?
+  function stuck(f, e) {
+    if (f.t === 'at') return false;
+    if (f.t === 'not') return stuck(f.a, e);
+    if (f.t === 'all' || f.t === 'ex') { var w = witness(f, e); return w < 0 || stuck(f.a, withV(e, f.v, w)); }
+    var v = C.ev(f, m, e), a = C.ev(f.a, m, e), b = C.ev(f.b, m, e);
+    if (f.t === 'and' && !v) return stuck(a ? f.b : f.a, e);
+    if (f.t === 'or' && v) return stuck(a ? f.a : f.b, e);
+    if (f.t === 'imp' && !a) return stuck(f.a, e);
+    if (f.t === 'imp' && b) return stuck(f.b, e);
+    return stuck(f.a, e) || stuck(f.b, e);
+  }
+  // раскрываемый пункт; содержимое строится только при открытии, чтобы не перебирать всё сразу
+  var lazy = [];
+  function more(html, f, e) {
+    lazy.push({ f: f, e: e });
+    return '<li><details class="more" data-lazy="' + (lazy.length - 1) + '"><summary>' + html + '</summary></details></li>';
+  }
+  function item(html, f, e) { html += ': ' + brief(f, e); return stuck(f, e) ? more(html, f, e) : li(html); }
+  document.addEventListener('toggle', function (ev) {
+    var d = ev.target, i = d.getAttribute && d.getAttribute('data-lazy');
+    if (!d.open || i === null || !lazy[i]) return;
+    d.removeAttribute('data-lazy');
+    d.appendChild(el('ul', 'ex', explain(lazy[i].f, lazy[i].e)));
+  }, true);
   // узел разбора для формулы f при означивании e
   function explain(f, e) {
     var v = C.ev(f, m, e), hd = math(f) + verdict(v), a, b, w, i, kids;
@@ -1276,7 +1307,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       if (w >= 0) return li(hd + ': ' + T(f.t === 'ex' ? 'take' : 'counter') + maps(f.v, w), [explain(f.a, withV(e, f.v, w))]);
       if (f.t === 'all') { var c = cases(f, e); if (c) return li(hd + ': ' + c.text, c.kids); }
       kids = [];
-      for (i = 0; i < m.n; i++) kids.push(li(maps(f.v, i) + ': ' + brief(f.a, withV(e, f.v, i))));
+      for (i = 0; i < m.n; i++) kids.push(item(maps(f.v, i), f.a, withV(e, f.v, i)));
       return li(hd + ': ' + T(f.t === 'ex' ? 'noFig' : 'allFig', v_(f.v)), kids);
     }
     a = C.ev(f.a, m, e); b = C.ev(f.b, m, e);
@@ -1296,7 +1327,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       for (var d = 0; d < m.n; d++) rec(i + 1, withV(env, vs[i], d));
     })(0, e);
     if (!list.length) return { text: T('anteNever'), kids: [] };
-    var kids = list.slice(0, 12).map(function (env) { return li(vs.map(function (x) { return maps(x, env[x]); }).join(', ') + ': ' + brief(g.b, env)); });
+    var kids = list.slice(0, 12).map(function (env) { return item(vs.map(function (x) { return maps(x, env[x]); }).join(', '), g.b, env); });
     if (list.length > 12) kids.push(li(T('andMore', list.length - 12)));
     return { text: T('anteCases'), kids: kids };
   }
@@ -1372,7 +1403,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     $('sem').innerHTML = T('sem').map(function (s) { return '<li>' + s.replace(/\b[Mvxd]\b/g, '<i>$&</i>') + '</li>'; }).join('');
   }
   function render() {
-    closePop();
+    closePop(); lazy = [];
     var act = document.activeElement, k = act && act.getAttribute && act.getAttribute('data-k');
     applyStatic();
     var box = $('task'); box.innerHTML = '';
@@ -1392,14 +1423,14 @@ if (typeof module !== 'undefined') module.exports = Core;
   function info(answered, errs) {
     return !answered ? { cls: 'muted', text: T('noAnswer') } : errs ? { cls: 'bad', text: T('errors', errs) } : { cls: 'ok', text: T('correct') };
   }
-  function footer(box, items, isDone, isOk, checkAll, reset, extra) {
+  function footer(box, items, isDone, isOk, checkAll, reset, extra, isBlank) {
     var a = el('div', 'actions');
     a.appendChild(btn('btn primary', T('checkAll'), 'all', checkAll));
     a.appendChild(btn('btn', T('reset'), 'reset', reset));
     if (extra) a.appendChild(extra);
     box.appendChild(a);
-    var d = items.filter(isDone).length, r = items.filter(function (i) { return isDone(i) && isOk(i); }).length, p = el('p'); p.id = 'summary'; p.setAttribute('aria-live', 'polite');
-    if (d) { p.textContent = r === items.length ? T('allOk') : T('total', r, d, items.length); if (r === items.length) p.className = 'ok'; }
+    var all = items.filter(isDone).length, bl = items.filter(function (i) { return isDone(i) && isBlank(i); }).length, d = all - bl, r = items.filter(function (i) { return isDone(i) && isOk(i); }).length, p = el('p'); p.id = 'summary'; p.setAttribute('aria-live', 'polite');
+    if (all) { p.textContent = r === items.length ? T('allOk') : (d ? T('total', r, d, items.length) + ' ' : '') + (bl ? T('blank', bl) : ''); if (r === items.length) p.className = 'ok'; }
     box.appendChild(p);
   }
   var CHECK = '<svg class="i-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1514,7 +1545,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       box.appendChild(sec);
     });
     footer(box, list, function (s) { return A.done[s]; }, function (s) { return secInfo(s).cls === 'ok'; },
-      function () { list.forEach(function (s) { A.done[s] = true; }); render(); }, function () { S.int = blankInt(); render(); });
+      function () { list.forEach(function (s) { A.done[s] = true; }); render(); }, function () { S.int = blankInt(); render(); }, null, function (s) { return secInfo(s).cls === 'muted'; });
     if (list.some(function (s) { return A.done[s]; })) legend(box);
   }
   function renderB(sec, done, touch) {
@@ -1585,7 +1616,7 @@ if (typeof module !== 'undefined') module.exports = Core;
       return it;
     }
     footer(box, rows, function (q) { return q.done; }, function (q) { return q.ans === C.rowValue(q, m, asg); },
-      function () { rows.forEach(function (q) { q.done = true; }); render(); }, function () { rows.forEach(rowState); render(); }, customBtn('truth'));
+      function () { rows.forEach(function (q) { q.done = true; }); render(); }, function () { rows.forEach(rowState); render(); }, customBtn('truth'), function (q) { return q.ans === null; });
     customForm(box, 'truth');
   }
   function rmBtn(i, fn) { var x = btn('rm', '×', 'rm' + i, fn); x.setAttribute('aria-label', T('remove') + (i + 1)); return x; }
@@ -1624,16 +1655,16 @@ if (typeof module !== 'undefined') module.exports = Core;
       bd.appendChild(r);
       if (q.done && q.open) {
         var b = el('tr', 'bd'), bt = el('td'); bt.colSpan = m.n + 2;
-        bt.innerHTML = '<ul class="ex" style="border:0;padding:0;margin:0">' + m.figs.map(function (_, d) {
+        bt.innerHTML = '<ul class="ex" style="border:0;padding:0;margin:0">' + (C.free(q.f).length ? '' : li(T('closed')) + explain(q.f, {})) + (C.free(q.f).length ? m.figs : []).map(function (_, d) {
           var e = { x: d }; var h = maps('x', d) + verdict(C.ev(q.f, m, e)) + ': ' + brief(q.f, e);
-          return q.f.t === 'at' ? li(h) : '<li><details class="more"><summary>' + h + '</summary><ul class="ex">' + explain(q.f, e) + '</ul></details></li>';
+          return q.f.t === 'at' ? li(h) : more(h, q.f, e);
         }).join('') + '</ul>';
         b.appendChild(bt); bd.appendChild(b);
       }
     });
     var w = el('div', 'table-wrap'); w.appendChild(tb); box.appendChild(w);
     footer(box, rows, function (q) { return q.done; }, function (q) { return answeredM(q) && !markErrs(q); },
-      function () { rows.forEach(function (q) { q.done = true; }); render(); }, function () { rows.forEach(markState); render(); }, customBtn('mark'));
+      function () { rows.forEach(function (q) { q.done = true; }); render(); }, function () { rows.forEach(markState); render(); }, customBtn('mark'), function (q) { return !answeredM(q); });
     if (rows.some(function (q) { return q.done; })) legend(box);
     customForm(box, 'mark');
   }
@@ -1744,13 +1775,13 @@ if (typeof module !== 'undefined') module.exports = Core;
     });
     box.appendChild(el('p', 'hint')).textContent = T('hint');
     footer(box, S.tr, function (q) { return q.res; }, function (q) { return q.res.ok; },
-      function () { S.tr.forEach(checkTr); render(); }, function () { S.tr.forEach(function (q) { q.text = ''; q.res = null; q.open = false; }); render(); });
+      function () { S.tr.forEach(checkTr); render(); }, function () { S.tr.forEach(function (q) { q.text = ''; q.res = null; q.open = false; }); render(); }, null, function (q) { return !!q.res.err && q.res.err.err === 'empty'; });
   }
   function phraseHtml(s) {
     s = s.replace(/g\(([ax]), ([ab])\)/g, function (_, p, q) { return '\u0001g\u0002(\u0001' + p + '\u0002, \u0001' + q + '\u0002)'; });
     // в английских фразах «a» — ещё и артикль: константой считаем её только в нужных местах
     s = lang === 'ru' ? s.replace(/(^|[ ])([abgx])(?=[ ,]|$)/g, '$1\u0001$2\u0002')
-      : s.replace(/(^|[ ])([bgx])(?=[ ,]|$)/g, '$1\u0001$2\u0002').replace(/(^|[ ])a(?=( is| itself| and |,| clockwise|$))/g, '$1\u0001a\u0002');
+      : s.replace(/(^|[ ])([bgx])(?=[ ,]|$)/g, '$1\u0001$2\u0002').replace(/(^|[ ])a(?=( is| are| itself| and |,| clockwise|$))/g, '$1\u0001a\u0002');
     return s.replace(/\u0001/g, '<i>').replace(/\u0002/g, '</i>');
   }
   function trResult(q) {
@@ -1758,9 +1789,11 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (!r) return '';
     if (r.err) return '<p class="res bad">' + el('p', '', '').textContent + escapeHtml(errText(r.err)) + '</p>';
     if (r.free) return '<p class="res bad">' + T('trFree', r.free.map(v_).join(', ')) + '</p>';
-    if (r.ok) return '<p class="res ok">' + T(q.p.f.length > 1 ? 'trOkRead' : 'trOk') + '</p><p class="hint">' + T('trHere', C.ev(q.p.f[r.reading], m, {})) + '</p>';
-    var cur = r.counter === m, p = C.parse(q.text).f, ab = C.symbols(p).c || C.symbols(q.p.f[0]).c;
-    return '<p class="res bad">' + T('trBad') + '</p><div>' + T(cur ? 'trCounterCur' : 'trCounter') + T('trDiff', r.pv, r.uv) + '</div>' + (cur ? '' : modelSvg(r.counter, { mini: true, ab: ab }));
+    if (r.ok) return '<p class="res ok">' + T('trOk') + '</p><p class="hint">' + T('trHere', C.ev(q.p.f[r.reading], m, {})) + '</p>';
+    var cur = r.counter === m, p = C.parse(q.text).f, s1 = C.symbols(p), s2 = C.symbols(q.p.f[0]), ab = s1.c || s2.c, note = '';
+    if (m.layout === 'diamond' && r.counter.layout !== 'diamond') note = [T('other'), s1.B || s2.B ? T('otherB') : '', s1.g || s2.g ? T('otherG') : ''].join(' ');
+    var hint = q.p[lang === 'ru' ? 'noteRu' : 'noteEn'];
+    return '<p class="res bad">' + T('trBad') + '</p><div>' + T(cur ? 'trCounterCur' : 'trCounter') + T('trDiff', r.pv, r.uv) + '</div>' + (cur ? '' : modelSvg(r.counter, { mini: true, ab: ab })) + (note ? '<p class="hint">' + note + '</p>' : '') + (hint ? '<p class="hint">' + hint + '</p>' : '');
   }
   function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
