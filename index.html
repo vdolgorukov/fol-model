@@ -1,0 +1,1798 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Формулы логики предикатов в модели</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{
+  --paper:#ffffff;
+  --text:#22252d;
+  --muted:#5f6576;
+  --stroke:#000000;
+  --node:#e1e5f2;
+  --rule:#dde0e8;
+  --rule-strong:#a3a9b8;
+  --accent:#34438b;
+  --on-accent:#ffffff;
+  --ok:#2c7a4b;
+  --err:#b53a2f;
+  --tint:#f3f5fa;
+  --node-hl:#a9b4dc;
+  --sel:#232d63;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#16181d; --text:#e4e6ec; --muted:#9aa0b1; --stroke:#e8eaf0; --node:#2f3651;
+    --rule:#2d313c; --rule-strong:#565c6e; --accent:#a4b3f2; --on-accent:#141826;
+    --ok:#66c48b; --err:#f08172; --tint:#1e2129; --node-hl:#5b6cb4; --sel:#c9d2fa; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#16181d; --text:#e4e6ec; --muted:#9aa0b1; --stroke:#e8eaf0; --node:#2f3651;
+  --rule:#2d313c; --rule-strong:#565c6e; --accent:#a4b3f2; --on-accent:#141826;
+  --ok:#66c48b; --err:#f08172; --tint:#1e2129; --node-hl:#5b6cb4; --sel:#c9d2fa; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0;background:var(--paper);color:var(--text);
+  font-family:"PT Serif",Georgia,"Times New Roman",serif;
+  font-size:1.0625rem;line-height:1.6;-webkit-text-size-adjust:100%;
+}
+main{max-width:1120px;margin:0 auto;padding:2.25rem 1.5rem 3rem}
+h1{font-size:clamp(1.55rem,1.2rem + 1.4vw,2.1rem);line-height:1.2;font-weight:700;margin:0 0 .45rem;letter-spacing:-.005em}
+.lead{margin:0;color:var(--muted);max-width:64ch}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.seg{display:inline-flex;flex-shrink:0;border:1.5px solid var(--rule-strong);border-radius:6px;overflow:hidden}
+.lang{margin-top:.3rem}
+.seg button{font:inherit;font-size:.85rem;letter-spacing:.04em;min-width:44px;min-height:36px;padding:0 .6rem;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.seg button + button{border-left:1.5px solid var(--rule-strong)}
+.seg button:hover{color:var(--accent)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem;margin:1.4rem 0 2rem;padding-bottom:1.25rem;border-bottom:1px solid var(--rule)}
+.variant{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.variant label{color:var(--muted)}
+.variant input{
+  font:inherit;width:7.5ch;padding:.35rem .5rem;border:1.5px solid var(--rule-strong);border-radius:6px;
+  background:var(--paper);color:var(--text);font-variant-numeric:tabular-nums;
+}
+.variant input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.msg{color:var(--err);font-size:.9rem;flex-basis:100%}
+.msg:empty{display:none}
+.spacer{flex:1}
+.level{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.level-label{color:var(--muted)}
+.level .seg button{letter-spacing:0;font-size:.92rem;padding:0 .75rem}
+.relbar{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:.1rem 1rem}
+.rel-label{color:var(--muted)}
+.rel-opts{display:flex;flex-wrap:wrap;gap:0 1rem}
+.chk{display:inline-flex;align-items:center;gap:.4rem;min-height:36px;cursor:pointer}
+.chk input{width:18px;height:18px;margin:0;accent-color:var(--accent);cursor:pointer}
+.chk input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chk input:disabled{cursor:default}
+.chk input:disabled + span{color:var(--muted);cursor:default}
+.logic{margin-left:auto;color:var(--muted);white-space:nowrap}
+.logic b{color:var(--text)}
+.relinfo{display:block;font-size:.9rem}
+.implied{display:block;font-size:.95rem;color:var(--text);font-style:italic}
+.viewopts{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem;margin-top:.75rem}
+.btn.sm.toggle{min-height:36px}
+.btn.toggle[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:disabled:hover{background:transparent}
+
+.btn{
+  font:inherit;font-size:.97rem;min-height:40px;padding:.4rem 1rem;border-radius:6px;cursor:pointer;
+  border:1.5px solid var(--accent);background:transparent;color:var(--accent);
+}
+.btn:hover{background:var(--tint)}
+.btn.sm{min-height:32px;padding:.1rem .75rem;font-size:.88rem}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:focus-visible,.linkbtn:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:2.75rem;align-items:start}
+@media (max-width:880px){.workspace{grid-template-columns:minmax(0,1fr);gap:1.75rem}}
+
+figure{margin:0}
+.reach-note{text-align:center;font-size:.95rem;margin:.35rem 0 0;min-height:1.6em}
+.reach-note.hint-on{color:var(--muted);font-size:.88rem}
+figcaption{text-align:center;color:var(--muted);font-size:.95rem;margin-top:.6rem}
+
+details{margin-top:1.25rem;border-top:1px solid var(--rule);padding-top:.75rem}
+summary{cursor:pointer;color:var(--accent);width:max-content;max-width:100%}
+.setlist{list-style:none;margin:.75rem 0 0;padding:0;display:grid;gap:.45rem}
+.setlist li{line-height:2}
+.note{color:var(--muted);font-size:.95rem;margin:.6rem 0 0}
+.sem{margin:.75rem 0 0;padding:0;list-style:none;display:grid;gap:.5rem}
+
+.m{display:inline-block;line-height:1}
+.m svg{overflow:visible}
+.m-fallback{font-style:normal}
+.m-fallback i{font-style:italic}
+
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.grid{border-collapse:collapse;width:100%;min-width:330px}
+.grid th,.grid td{padding:.5rem .3rem;border-bottom:1px solid var(--rule);text-align:center;vertical-align:middle}
+.grid thead th{font-weight:400;color:var(--muted);border-bottom:1.5px solid var(--rule-strong);padding-top:0}
+.grid .fcol{text-align:left;padding-left:0;width:100%}
+.fhead{display:flex;align-items:baseline;gap:.5rem}
+.num{color:var(--muted);font-variant-numeric:tabular-nums;min-width:2em}
+.formula{font-size:1.12rem;white-space:nowrap}
+.grid .nonecol{border-left:1px solid var(--rule);padding-left:.55rem}
+.nonehead{display:inline-block;font-size:.8rem;line-height:1.15;max-width:5.2em}
+.res.muted{color:var(--muted)}
+.rowstatus{display:flex;gap:.9rem;align-items:center;min-height:32px;margin:.3rem 0 0 2.5em;font-size:.9rem}
+.rowstatus [hidden]{display:none}
+.res.ok{color:var(--ok)}
+.res.bad{color:var(--err)}
+.linkbtn{font:inherit;font-size:inherit;background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+
+.cell{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;cursor:pointer;vertical-align:middle}
+.cell input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.box{
+  width:28px;height:28px;border:1.5px solid var(--rule-strong);border-radius:5px;display:grid;place-items:center;
+  background:var(--paper);color:var(--on-accent);transition:background-color .12s,border-color .12s;
+}
+.box svg{width:16px;height:16px;display:none}
+.cell:hover .box{border-color:var(--accent)}
+.cell input:focus-visible + .box{outline:2px solid var(--accent);outline-offset:2px}
+.cell input:checked + .box{background:var(--accent);border-color:var(--accent)}
+.cell input:checked + .box .i-check{display:block}
+.cell.r-hit input + .box{background:var(--ok);border-color:var(--ok)}
+.cell.r-extra input + .box{background:var(--err);border-color:var(--err)}
+.cell.r-extra input:checked + .box .i-check{display:none}
+.cell.r-extra input:checked + .box .i-cross{display:block}
+.cell.r-miss .box{border:2px dashed var(--err);background:transparent;color:var(--err)}
+.cell.r-miss .box .i-check{display:block}
+
+tr.bd td{text-align:left;background:var(--tint);padding:.65rem .9rem}
+tr.bd[hidden]{display:none}
+.bd-intro{margin:0 0 .4rem;color:var(--muted);font-size:.9rem}
+.bd-list{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
+
+.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem}
+.notice{margin:.9rem 0 0;padding:.55rem .8rem;border-left:3px solid var(--err);background:var(--tint);font-size:.95rem}
+.notice:empty{display:none}
+.custom{margin-top:1rem;padding:1rem;border:1px solid var(--rule);border-radius:8px;background:var(--tint)}
+.custom[hidden]{display:none}
+.custom label{display:block;color:var(--muted);margin-bottom:.35rem}
+.custom-row{display:flex;flex-wrap:wrap;gap:.5rem}
+.custom-row input{
+  flex:1 1 14rem;min-width:0;font:inherit;font-size:1.1rem;padding:.4rem .6rem;border:1.5px solid var(--rule-strong);border-radius:6px;
+  background:var(--paper);color:var(--text);
+}
+.custom-row input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.palette{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
+.palette button{font:inherit;font-size:1.05rem;min-width:40px;min-height:40px;padding:0 .5rem;border:1.5px solid var(--rule-strong);border-radius:6px;background:var(--paper);color:var(--text);cursor:pointer}
+.palette button:hover{border-color:var(--accent);color:var(--accent)}
+.palette button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.palette .atom{font-style:italic}
+.preview{margin:.6rem 0 0;min-height:1.6em}
+.preview .err{color:var(--err)}
+.hint{margin:.5rem 0 0;color:var(--muted);font-size:.88rem}
+.rm{font:inherit;font-size:1.1rem;line-height:1;width:32px;height:32px;margin-left:auto;border:0;border-radius:6px;background:transparent;color:var(--muted);cursor:pointer;flex-shrink:0}
+.rm:hover{color:var(--err);background:var(--tint)}
+.rm:focus-visible{outline:2px solid var(--accent)}
+.mine{color:var(--muted);font-size:.8rem;font-style:italic;white-space:nowrap}
+#summary{margin:1rem 0 0;font-size:1.05rem;min-height:1.6em}
+#summary .ok{color:var(--ok)}
+.legend{display:flex;flex-wrap:wrap;gap:.5rem 1.4rem;margin-top:.9rem;color:var(--muted);font-size:.9rem}
+.legend[hidden]{display:none}
+.lg{display:inline-flex;align-items:center;gap:.45rem}
+.sw{width:18px;height:18px;border-radius:4px;display:inline-grid;place-items:center;color:var(--on-accent)}
+.sw svg{width:12px;height:12px}
+.sw-hit{background:var(--ok)}
+.sw-extra{background:var(--err)}
+.sw-miss{border:2px dashed var(--err);color:var(--err)}
+
+@media (max-width:520px){
+  main{padding:1.5rem 1rem 2.5rem}
+  .cell{width:38px;height:38px}
+  .box{width:26px;height:26px}
+  .rowstatus{margin-left:0;flex-wrap:wrap}
+}
+/* узкий экран или таблица не помещается (класс stacked ставит fitTable): формула занимает
+   отдельную строку над клетками, горизонтальной прокрутки нет */
+table.grid.stacked{min-width:0}
+table.grid.stacked,.grid.stacked thead,.grid.stacked tbody{display:block}
+.grid.stacked tr:not(.bd){display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));align-items:center;border-bottom:1px solid var(--rule)}
+.grid.stacked thead tr{border-bottom:1.5px solid var(--rule-strong)}
+.grid.stacked th,.grid.stacked td{border-bottom:0;padding:.35rem .1rem}
+.grid.stacked thead th{padding-bottom:.4rem}
+.grid.stacked .fcol{grid-column:1 / -1;padding:.65rem 0 .1rem}
+.grid.stacked thead th.fcol{display:none}
+.grid.stacked tr.bd:not([hidden]){display:block}
+.grid.stacked tr.bd td{display:block}
+/* сначала пробуем ужать клетки (класс compact), и только если не помогло — stacked */
+.grid.compact th,.grid.compact td{padding-left:.1rem;padding-right:.1rem}
+.grid.compact .cell{width:36px}
+.grid.compact .rowstatus{flex-wrap:wrap;gap:.2rem .9rem;margin-left:0}
+/* очень длинная формула прокручивается сама, кнопка × остаётся видна */
+.grid.stacked .formula{min-width:0;overflow-x:auto;overflow-y:hidden}
+@media (prefers-reduced-motion:reduce){.box{transition:none}}
+
+/* ----- тренажёр «Формулы в модели КЛП» ----- */
+:root{--figb:#000;--figw:#fff;--figs:#000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--figb:#000;--figs:#cfd3de}}
+:root[data-theme="dark"]{--figb:#000;--figs:#cfd3de}
+.fig{width:1.15em;height:1.15em;vertical-align:-.2em;overflow:visible}
+.c1{fill:var(--figb);stroke:var(--figs)}
+.c0{fill:var(--figw);stroke:var(--figs)}
+.fig .c0,.fig .c1{stroke-width:1.8;stroke-linejoin:round}
+.model{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
+.model .c0,.model .c1{stroke-width:2.2;stroke-linejoin:round}
+.model .guide{stroke:var(--rule-strong);stroke-width:1;stroke-dasharray:4 5}
+.model text{font-family:"PT Serif",Georgia,serif;font-style:italic;font-size:26px;fill:var(--text)}
+.mini{max-width:170px;margin:.5rem 0}
+.interp{list-style:none;margin:1.25rem 0 0;padding:.9rem 0 0;border-top:1px solid var(--rule);display:grid;gap:.4rem;font-size:1rem;line-height:1.5}
+.interp h2{font-size:1rem;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;border-bottom:1.5px solid var(--rule-strong);margin:0 0 1.25rem}
+.tabs button{font:inherit;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1.5px;padding:.35rem 0;min-height:44px;color:var(--muted);cursor:pointer}
+.tabs button:hover{color:var(--accent)}
+.tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.task-lead{margin:0 0 1rem;color:var(--muted)}
+.sec{padding:1rem 0;border-top:1px solid var(--rule)}
+.sec:first-of-type{border-top:0;padding-top:0}
+.sec h3{font-size:1.1rem;margin:0 0 .15rem}
+.sec p.how{margin:0 0 .6rem;color:var(--muted);font-size:.95rem}
+.sec .rowstatus{margin-left:0;margin-top:.6rem;flex-wrap:wrap}
+.matrix{border-collapse:collapse}
+.matrix th,.matrix td{padding:1px;text-align:center;font-weight:400;min-width:38px;height:40px}
+.matrix th .fig{width:1.35em;height:1.35em}
+.matrix thead th{border-bottom:1.5px solid var(--rule-strong)}
+.matrix tbody th{border-right:1.5px solid var(--rule-strong)}
+.matrix .corner{color:var(--muted);font-size:.85rem;font-style:italic;white-space:nowrap}
+.matrix .cell{width:40px;height:40px}
+.pickcell{width:36px;height:36px;border:1.5px solid var(--rule-strong);border-radius:5px;background:var(--paper);color:var(--muted);cursor:pointer;font:inherit;padding:0;display:inline-grid;place-items:center;vertical-align:middle}
+.pickcell .fig{width:21px;height:21px;vertical-align:0}
+.pickcell:hover{border-color:var(--accent)}
+.pickcell:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pickcell.good{border:2.5px solid var(--ok)}
+.pickcell.wrong{border:2.5px solid var(--err)}
+.pickcell.miss{border:2px dashed var(--err)}
+.pop{position:absolute;z-index:5;display:flex;gap:4px;padding:6px;background:var(--paper);border:1.5px solid var(--rule-strong);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.figrow{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.triple{display:inline-flex;align-items:center;gap:.35rem;min-height:36px;font-size:1.1rem}
+.slot{display:inline-grid;place-items:center;min-width:1.5em;min-height:1.5em;border-bottom:2px solid var(--rule-strong)}
+.slot.cur{border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0;padding:0;list-style:none}
+.chip{display:inline-flex;align-items:center;gap:.2rem;border:1.5px solid var(--rule-strong);border-radius:6px;padding-left:.5rem}
+.chip .rm{margin-left:.1rem;height:36px}
+.chip.good{border-color:var(--ok)}.chip.wrong{border-color:var(--err)}
+.chip.miss{border:1.5px dashed var(--err);padding:.2rem .5rem}
+.bd{margin:.6rem 0 0;padding:.65rem .9rem;background:var(--tint)}
+.bd .setout{line-height:1.9}
+.grp{margin:1.4rem 0 .3rem;font-weight:700}
+.grp:first-child{margin-top:0}
+.grp span{font-weight:400}
+.trows{list-style:none;margin:0;padding:0}
+.trows>li{padding:.55rem 0;border-bottom:1px solid var(--rule)}
+.tline{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem}
+.tline .formula{flex:1 1 auto;white-space:nowrap;overflow-x:auto;overflow-y:hidden;min-width:0;max-width:100%;padding:.2rem 0}
+.tline .seg{margin-left:auto}
+.tline .rm{margin-left:0}
+.seg.tf button{font-size:.92rem;letter-spacing:0;padding:0 .75rem;min-height:38px}
+.seg.tf button.good{background:var(--ok);color:var(--on-accent)}
+.seg.tf button.wrong{background:var(--err);color:var(--on-accent)}
+.trows .rowstatus{flex-wrap:wrap}
+ul.ex{list-style:none;margin:.3rem 0 0;padding:0 0 0 1rem;border-left:2px solid var(--rule-strong)}
+.bd>ul.ex{border-left:0;padding-left:0;margin-top:0}
+ul.ex li{margin:.25rem 0;line-height:1.7}
+.card{padding:1.1rem 0;border-bottom:1px solid var(--rule)}
+.card .phrase{margin:0 0 .6rem;font-size:1.15rem}
+.card .palette{display:none}
+.card.active .palette{display:flex}
+.card .preview{margin-top:.5rem}
+.preview.muted{color:var(--muted)}
+.scope{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.7rem}
+.grid thead .fig{width:1.5em;height:1.5em}
+.custom-row .btn{flex:0 0 auto}
+.mine{margin-left:.2rem}
+@media (max-width:880px){.model{max-width:260px}}
+@media (min-width:881px){.left{position:sticky;top:1rem}}
+@media (max-width:520px){.matrix th,.matrix td{min-width:34px}.matrix .cell{width:36px}.tline .seg{margin-left:2.5em}}
+.nw{white-space:nowrap}
+.sec .table-wrap{padding:0 4px 5px 0}
+.bd .setout,ul.ex li{overflow-x:auto;overflow-y:hidden}
+details.more{margin:0;border:0;padding:0}
+details.more summary{color:inherit}
+details.more summary::marker{color:var(--accent)}
+</style>
+<script>
+window.MathJax = {
+  svg: { fontCache: 'none' },
+  options: { enableMenu: false },
+  startup: {
+    typeset: false,
+    ready: function () {
+      MathJax.startup.defaultReady();
+      MathJax.startup.promise.then(function () {
+        window.__mjReady = true;
+        if (typeof window.__onMathReady === 'function') window.__onMathReady();
+      });
+    }
+  }
+};
+</script>
+<script async id="MathJax-script" src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1 data-i18n="title"></h1>
+      <p class="lead" data-i18n="lead"></p>
+    </div>
+    <div class="lang seg" role="group" aria-label="Language">
+      <button type="button" data-lang="ru" lang="ru" aria-label="Русский">RU</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+    </div>
+  </header>
+  <div class="toolbar">
+    <div class="variant">
+      <label for="variant" data-i18n="variant"></label>
+      <input id="variant" type="text" inputmode="numeric" autocomplete="off" maxlength="5">
+      <button class="btn" id="open" type="button" data-i18n="open"></button>
+      <button class="btn toggle" id="book" type="button" data-i18n="book"></button>
+      <span class="msg" id="variant-msg" role="alert"></span>
+    </div>
+    <div class="level">
+      <span class="level-label" id="level-label" data-i18n="level"></span>
+      <div class="seg" role="group" aria-labelledby="level-label">
+        <button type="button" data-level="easy" data-i18n="easy"></button><button type="button" data-level="medium" data-i18n="medium"></button><button type="button" data-level="hard" data-i18n="hard"></button>
+      </div>
+    </div>
+    <span class="spacer"></span>
+    <button class="btn" id="new" type="button" data-i18n="newTask"></button>
+    <div class="relbar">
+      <span class="rel-label" id="sym-label" data-i18n="symLabel"></span>
+      <div class="rel-opts" role="group" aria-labelledby="sym-label" id="syms"></div>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="workspace">
+    <section class="left" data-i18n-aria="secModel">
+      <figure id="model"></figure>
+      <div class="viewopts"><button type="button" class="btn sm toggle" id="guides" aria-pressed="false" data-i18n="guides"></button></div>
+      <ul class="interp" id="interp"></ul>
+      <details><summary data-i18n="semHead"></summary><ul class="sem" id="sem"></ul></details>
+    </section>
+    <section id="task" role="tabpanel" aria-live="off"></section>
+  </div>
+</main>
+<script id="core">
+/* ================= Логика (без DOM) ================= */
+var Core = (function () {
+  'use strict';
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function ri(r, n) { return Math.floor(r() * n); }
+  function pick(r, a) { return a[ri(r, a.length)]; }
+  function shuffle(r, a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = ri(r, i + 1), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  // ----- модели -----
+  // Фигуры занумерованы по часовой стрелке, начиная с самой верхней (она всегда одна).
+  // Координаты: x вправо, y вниз; «выше» и «левее» считаются по ним.
+  var LAYOUTS = {
+    diamond: [[2, 0], [4, 2], [2, 4], [0, 2]],
+    kite: [[1.6, 0], [4, 1.2], [2.8, 4], [0, 2.6]],
+    house4: [[2, 0], [4, 2.6], [1, 4], [0, 1.3]],
+    trap: [[2, 0], [4, 1.6], [3, 4], [0, 4]],
+    pent: [[2, 0], [4, 1.5], [3.2, 4], [0.8, 4], [0, 1.5]],
+    pent2: [[1.2, 0], [3.4, 0.9], [4.2, 2.9], [2.2, 4], [0, 2]],
+    hex: [[2, 0], [4, 1], [4, 3], [2, 4], [0, 3], [0, 1]],
+    hex2: [[2.4, 0], [4.2, 1.2], [4.2, 3], [2.4, 4.2], [0.6, 3], [0, 1.2]]
+  };
+  var HARD_LAYOUTS = ['kite', 'house4', 'trap', 'pent', 'pent', 'pent2', 'pent2', 'hex', 'hex', 'hex2'];
+  var FIGS = [['tri', 0], ['tri', 1], ['sq', 0], ['sq', 1], ['cir', 0], ['cir', 1]];
+  var LEVELS = ['easy', 'medium', 'hard'];
+
+  function makeModel(layout, figs, a, b) {
+    var pos = LAYOUTS[layout], n = pos.length;
+    return {
+      n: n, layout: layout, a: a, b: b,
+      pos: pos, figs: figs.map(function (f) { return { s: f[0], c: f[1] }; })
+    };
+  }
+  function P(m, i) { return m.figs[i].c === 1; }
+  function H(m, i, j) { return m.pos[i][1] < m.pos[j][1]; }
+  function L(m, i, j) { return m.pos[i][0] < m.pos[j][0]; }
+  function F(m, i) { return (i + 1) % m.n; }
+  function B(m, x, y, z) { return x !== z && (F(m, x) === y && F(m, y) === z || F(m, z) === y && F(m, y) === x); }
+  function G(m, i, j) { return i === j ? i : H(m, i, j) ? i : H(m, j, i) ? j : 0; }
+
+  // упражнение 9.15: △ сверху, ▲ справа, □ снизу, ■ слева
+  var BOOK = makeModel('diamond', [['tri', 0], ['tri', 1], ['sq', 0], ['sq', 1]], 2, 1);
+
+  function genModel(seed, level) {
+    if (seed === 0) return BOOK;
+    var r = mulberry32(seed * 7 + LEVELS.indexOf(level) + 1000003);
+    var lay = level === 'hard' ? pick(r, HARD_LAYOUTS) : 'diamond', n = LAYOUTS[lay].length, figs;
+    do { figs = shuffle(r, FIGS).slice(0, n); }
+    while (!figs.some(function (f) { return f[1]; }) || figs.every(function (f) { return f[1]; }));
+    var ab = shuffle(r, figs.map(function (_, i) { return i; }));
+    return makeModel(lay, figs, ab[0], ab[1]);
+  }
+
+  // ----- формулы -----
+  // термы: {t:'var',n} {t:'const',n} {t:'f',a:[..]} {t:'g',a:[..]}; атомы: {t:'at',p,a:[..]}
+  // связки: not(a), and/or/imp/iff(a,b); кванторы all/ex {v,a}
+  var ARITY = { P: 1, H: 2, L: 2, B: 3, '=': 2, f: 1, g: 2 };
+  var BIN = { and: 1, or: 1, imp: 1, iff: 1 };
+  var VARS = ['x', 'y', 'z', 'u', 'w'];
+
+  function term(t, m, e) {
+    if (t.t === 'var') return e[t.n];
+    if (t.t === 'const') return m[t.n];
+    if (t.t === 'f') return F(m, term(t.a[0], m, e));
+    return G(m, term(t.a[0], m, e), term(t.a[1], m, e));
+  }
+  function ev(f, m, e) {
+    var i, old, res;
+    switch (f.t) {
+      case 'at':
+        var v = [];
+        for (i = 0; i < f.a.length; i++) v.push(term(f.a[i], m, e));
+        return f.p === 'P' ? P(m, v[0]) : f.p === 'H' ? H(m, v[0], v[1]) : f.p === 'L' ? L(m, v[0], v[1]) :
+          f.p === 'B' ? B(m, v[0], v[1], v[2]) : v[0] === v[1];
+      case 'not': return !ev(f.a, m, e);
+      case 'and': return ev(f.a, m, e) && ev(f.b, m, e);
+      case 'or': return ev(f.a, m, e) || ev(f.b, m, e);
+      case 'imp': return !ev(f.a, m, e) || ev(f.b, m, e);
+      case 'iff': return ev(f.a, m, e) === ev(f.b, m, e);
+      default:
+        old = e[f.v]; res = f.t === 'all';
+        for (i = 0; i < m.n; i++) { e[f.v] = i; if (ev(f.a, m, e) !== res) { res = !res; break; } }
+        e[f.v] = old;
+        return res;
+    }
+  }
+  function termVars(t, o) { if (t.t === 'var') o[t.n] = 1; else if (t.a) t.a.forEach(function (s) { termVars(s, o); }); return o; }
+  function freeSet(f) {
+    var o = {};
+    if (f.t === 'at') f.a.forEach(function (t) { termVars(t, o); });
+    else if (f.t === 'all' || f.t === 'ex') { o = freeSet(f.a); delete o[f.v]; }
+    else { o = freeSet(f.a); if (f.b) for (var k in freeSet(f.b)) o[k] = 1; }
+    return o;
+  }
+  function free(f) { return VARS.filter(function (v) { return freeSet(f)[v]; }); }
+  function closure(f) { return free(f).reverse().reduce(function (g, v) { return { t: 'all', v: v, a: g }; }, f); }
+  // M ⊨ φ: истинна при любом означивании
+  function valid(f, m) { return ev(closure(f), m, {}); }
+  function envOf(asg) { return { x: asg.x, y: asg.y, z: asg.rest, u: asg.rest, w: asg.rest }; }
+  function walk(f, fn) { fn(f); if (f.a && !Array.isArray(f.a)) walk(f.a, fn); else if (f.a) f.a.forEach(function (t) { walk(t, fn); }); if (f.b) walk(f.b, fn); }
+  function size(f) { var n = 0; walk(f, function () { n++; }); return n; }
+  function qdepth(f) {
+    if (f.t === 'at') return 0;
+    return Math.max(qdepth(f.a), f.b ? qdepth(f.b) : 0) + (f.t === 'all' || f.t === 'ex' ? 1 : 0);
+  }
+  // какие символы сигнатуры встречаются: P,H,L,B,f,g и c (константы)
+  function symbols(f) {
+    var o = {};
+    walk(f, function (g) { if (g.t === 'at') o[g.p] = 1; else if (g.t === 'const') o.c = 1; else if (g.t === 'f' || g.t === 'g') o[g.t] = 1; });
+    return o;
+  }
+
+  // ----- печать -----
+  var OPS = { and: ['\\wedge', '∧'], or: ['\\vee', '∨'], imp: ['\\to', '→'], iff: ['\\leftrightarrow', '↔'] };
+  function termTxt(t) { return t.a ? t.t + '(' + t.a.map(termTxt).join(', ') + ')' : t.n; }
+  function print(f, k, nested) {
+    var s;
+    if (f.t === 'at') {
+      if (f.p === '=') return termTxt(f.a[0]) + ' = ' + termTxt(f.a[1]);
+      return f.p + '(' + f.a.map(termTxt).join(', ') + ')';
+    }
+    if (f.t === 'not') {
+      if (f.a.t === 'at' && f.a.p === '=') return termTxt(f.a.a[0]) + (k ? ' ≠ ' : ' \\neq ') + termTxt(f.a.a[1]);
+      return (k ? '¬' : '\\neg ') + print(f.a, k, true);
+    }
+    if (f.t === 'all' || f.t === 'ex') {
+      var inner = f.a, eq = inner.t === 'at' && inner.p === '=' || inner.t === 'not' && inner.a.t === 'at' && inner.a.p === '=';
+      s = print(inner, k, true);
+      if (eq) s = '(' + s + ')';
+      return (k ? (f.t === 'all' ? '∀' : '∃') : (f.t === 'all' ? '\\forall ' : '\\exists ')) + f.v + (k ? ' ' : '\\, ') + s;
+    }
+    // цепочки A ∧ B ∧ C и A ∨ B ∨ C печатаем без лишних скобок
+    s = print(f.a, k, !(f.a.t === f.t && (f.t === 'and' || f.t === 'or'))) + ' ' + OPS[f.t][k] + ' ' + print(f.b, k, true);
+    return nested ? '(' + s + ')' : s;
+  }
+  function toTex(f) { return print(f, 0); }
+  function toTxt(f) { return print(f, 1); }
+
+  // ----- разбор -----
+  // ¬ и кванторы связывают сильнее всего, затем ∧, ∨, → (вправо), ↔
+  var TOK = [
+    ['<->', 'iff'], ['<=>', 'iff'], ['↔', 'iff'], ['≡', 'iff'], ['->', 'imp'], ['=>', 'imp'], ['→', 'imp'], ['⊃', 'imp'],
+    ['!=', 'neq'], ['≠', 'neq'], ['=', '='], ['~', 'not'], ['!', 'not'], ['¬', 'not'], ['-', 'not'],
+    ['/\\', 'and'], ['&', 'and'], ['∧', 'and'], ['^', 'and'], ['\\/', 'or'], ['|', 'or'], ['∨', 'or'],
+    ['\\forall', 'all'], ['forall', 'all'], ['∀', 'all'], ['\\exists', 'ex'], ['exists', 'ex'], ['∃', 'ex'],
+    ['A', 'all'], ['А', 'all'], ['E', 'ex'], ['Е', 'ex'],
+    ['(', '('], [')', ')'], ['[', '('], [']', ')'], [',', ','],
+    ['P', 'P'], ['Р', 'P'], ['H', 'H'], ['Н', 'H'], ['L', 'L'], ['B', 'B'], ['В', 'B'],
+    ['f', 'f'], ['g', 'g'], ['a', 'a'], ['а', 'a'], ['b', 'b'],
+    ['x', 'x'], ['х', 'x'], ['y', 'y'], ['у', 'y'], ['z', 'z'], ['u', 'u'], ['w', 'w']
+  ].sort(function (p, q) { return q[0].length - p[0].length; });
+  var MAX_SIZE = 70, MAX_Q = 5;
+
+  // возвращает { f } или { err, ch, pos, ... }
+  function parse(str) {
+    var toks = [], i = 0, j, k = 0;
+    while (i < str.length) {
+      if (/\s/.test(str[i])) { i++; continue; }
+      for (j = 0; j < TOK.length; j++) if (str.substr(i, TOK[j][0].length) === TOK[j][0]) break;
+      if (j === TOK.length) return { err: 'char', ch: str[i], pos: i + 1 };
+      toks.push({ k: TOK[j][1], s: TOK[j][0], pos: i + 1 });
+      i += TOK[j][0].length;
+    }
+    if (!toks.length) return { err: 'empty' };
+    if (toks.length > 400) return { err: 'long' };
+    function kind() { return toks[k] ? toks[k].k : ''; }
+    function fail(code, extra) {
+      var t = toks[k], e = t ? { err: code || 'tok', ch: t.s, pos: t.pos } : { err: 'end' };
+      if (extra) for (var q in extra) e[q] = extra[q];
+      throw e;
+    }
+    function args(sym) {
+      var t0 = toks[k - 1], list = [];
+      if (kind() !== '(') fail(toks[k] ? 'args' : '', { sym: sym });
+      k++;
+      if (kind() !== ')') {
+        list.push(trm());
+        while (kind() === ',') { k++; list.push(trm()); }
+      }
+      if (!toks[k]) throw { err: 'paren' };
+      if (kind() !== ')') fail();
+      k++;
+      if (list.length !== ARITY[sym]) throw { err: 'arity', sym: sym, need: ARITY[sym], got: list.length, pos: t0.pos };
+      return list;
+    }
+    function trm() {
+      var c = kind();
+      if (c === 'f' || c === 'g') { k++; return { t: c, a: args(c) }; }
+      if (c === 'a' || c === 'b') { k++; return { t: 'const', n: c }; }
+      if (VARS.indexOf(c) >= 0) { k++; return { t: 'var', n: c }; }
+      fail(toks[k] ? 'term' : '');
+    }
+    function unary() {
+      var c = kind(), v;
+      if (!c) fail();
+      if (c === 'not') { k++; return { t: 'not', a: unary() }; }
+      if (c === 'all' || c === 'ex') {
+        k++; v = kind();
+        if (VARS.indexOf(v) < 0) fail(toks[k] ? 'qvar' : '');
+        k++;
+        return { t: c, v: v, a: unary() };
+      }
+      if (c === '(') {
+        k++;
+        var e = iff();
+        if (!toks[k]) throw { err: 'paren' };
+        if (kind() !== ')') fail();
+        k++;
+        return e;
+      }
+      if ('PHLB'.indexOf(c) >= 0) { k++; return { t: 'at', p: c, a: args(c) }; }
+      if (c === 'f' || c === 'g' || c === 'a' || c === 'b' || VARS.indexOf(c) >= 0) {
+        var t1 = trm();
+        if (kind() !== '=' && kind() !== 'neq') fail(toks[k] ? 'eq' : 'end');
+        var neg = kind() === 'neq';
+        k++;
+        var at = { t: 'at', p: '=', a: [t1, trm()] };
+        return neg ? { t: 'not', a: at } : at;
+      }
+      fail();
+    }
+    function chain(next, op) {
+      var e = next();
+      while (kind() === op) { k++; e = { t: op, a: e, b: next() }; }
+      return e;
+    }
+    function disj() { return chain(function () { return chain(unary, 'and'); }, 'or'); }
+    function imp() { var e = disj(); if (kind() === 'imp') { k++; return { t: 'imp', a: e, b: imp() }; } return e; }
+    function iff() { return chain(imp, 'iff'); }
+    try {
+      var f = iff();
+      if (k < toks.length) fail(kind() === ')' ? 'extra' : 'tok');
+      if (size(f) > MAX_SIZE || qdepth(f) > MAX_Q || free(f).length + qdepth(f) > 6) return { err: 'long' };
+      return { f: f };
+    } catch (e) { if (e && e.err) return e; throw e; }
+  }
+  function P1(s) { var p = parse(s); if (!p.f) throw new Error('bad formula: ' + s + ' ' + JSON.stringify(p)); return p.f; }
+
+  // ----- модели для сравнения формул -----
+  var REF = null;
+  function refModels() {
+    if (REF) return REF;
+    REF = [];
+    var shapes = ['tri', 'sq', 'cir'];
+    ['diamond', 'kite', 'house4', 'trap', 'pent', 'pent2', 'hex', 'hex2'].forEach(function (lay) {
+      var n = LAYOUTS[lay].length;
+      for (var mask = 0; mask < (1 << n); mask++) {
+        if (n === 6 && mask % 3 === 1) continue;
+        // формы подбираются так, чтобы одинаковых фигур не было, если это возможно
+        var cnt = [0, 0], figs = [];
+        for (var i = 0; i < n; i++) { var c = mask >> i & 1; figs.push([shapes[cnt[c]++ % 3], c]); }
+        var m = makeModel(lay, figs, 0, 0);
+        m.distinct = cnt[0] <= 3 && cnt[1] <= 3;
+        REF.push(m);
+      }
+    });
+    REF.sort(function (p, q) { return (q.distinct ? 1 : 0) - (p.distinct ? 1 : 0); }); // устойчиво: сначала ромб
+    return REF;
+  }
+  function withAB(m, a, b) { var o = {}; for (var k in m) o[k] = m[k]; o.a = a; o.b = b; return o; }
+  // первая модель, где значения двух замкнутых формул расходятся, или null
+  function distinguish(f, g, first) {
+    if (first && ev(f, first, {}) !== ev(g, first, {})) return first;
+    var ms = refModels(), i, a, b, o, cs = symbols(f).c || symbols(g).c, heavy = qdepth(f) > 3;
+    for (i = 0; i < ms.length; i++) {
+      if (heavy && ms[i].n === 6 && i % 4) continue;
+      if (!cs) { if (ev(f, ms[i], {}) !== ev(g, ms[i], {})) return ms[i]; continue; }
+      for (a = 0; a < ms[i].n; a++) for (b = 0; b < ms[i].n; b++) {
+        if (a === b || (ms[i].n > 4 && (a + 2 * b + i) % 3)) continue;
+        o = withAB(ms[i], a, b);
+        if (ev(f, o, {}) !== ev(g, o, {})) return o;
+      }
+    }
+    return null;
+  }
+  var SAMPLE = null;
+  // формула истинна (или ложна) во всех пробных моделях — «тривиальна»
+  function trivial(f) {
+    if (!SAMPLE) {
+      var r = mulberry32(5), ms = refModels().filter(function (m) { return m.distinct && m.n < 6; });
+      SAMPLE = [];
+      for (var i = 0; i < 24; i++) { var m = pick(r, ms), a = ri(r, m.n), b = (a + 1 + ri(r, m.n - 1)) % m.n; SAMPLE.push(withAB(m, a, b)); }
+    }
+    var v = valid(f, SAMPLE[0]);
+    return SAMPLE.every(function (m) { return valid(f, m) === v; });
+  }
+
+  // ----- генерация формул -----
+  function V(n) { return { t: 'var', n: n }; }
+  function un(t, a) { return { t: t, a: a }; }
+  function bi(t, a, b) { return { t: t, a: a, b: b }; }
+  function qu(t, v, a) { return { t: t, v: v, a: a }; }
+  // syms — строка из HLBfgc (P есть всегда)
+  function maker(r, syms, depth) {
+    function has(c) { return syms.indexOf(c) >= 0; }
+    var preds = ['P', 'H', 'L', 'B'].filter(function (p) { return p === 'P' || has(p); });
+    var funs = ['f', 'g'].filter(has);
+    function base(vars) {
+      if (has('c') && (!vars.length || r() < 0.22)) return { t: 'const', n: pick(r, ['a', 'b']) };
+      return vars.length ? V(pick(r, vars)) : null;
+    }
+    function trm(vars, d) {
+      if (d > 0 && funs.length && r() < 0.55) {
+        var fn = pick(r, funs), a = trm(vars, d - 1);
+        if (!a) return null;
+        if (fn === 'f') return { t: 'f', a: [a] };
+        var b = trm(vars, r() < 0.5 ? 0 : d - 1);
+        return !b || termTxt(a) === termTxt(b) ? null : { t: 'g', a: [a, b] };
+      }
+      return base(vars);
+    }
+    // атом, в котором свободны ровно переменные vars
+    function atom(vars, d) {
+      if (d === undefined) d = depth;
+      for (var i = 0; i < 60; i++) {
+        var p = pick(r, preds);
+        if (ARITY[p] < vars.length && !funs.length) continue;
+        var a = [], ok = true;
+        for (var j = 0; j < ARITY[p]; j++) { var t = trm(vars, d); if (!t) { ok = false; break; } a.push(t); }
+        if (!ok) continue;
+        var tx = a.map(termTxt);
+        if (tx.some(function (s, q) { return tx.indexOf(s) !== q; })) continue;
+        var at = { t: 'at', p: p, a: a };
+        if (free(at).length === vars.length) return at;
+      }
+      return null;
+    }
+    function lit(vars, d) { var a = atom(vars, d); return a && (r() < 0.3 ? un('not', a) : a); }
+    return { atom: atom, lit: lit };
+  }
+  function Q(r) { return r() < 0.5 ? 'all' : 'ex'; }
+  function build(t) { // собирает формулу, если все части нашлись
+    return function (r, k) {
+      var bad = false;
+      function w(fn) { return function (vars, d) { var a = fn(vars, d); if (!a) { bad = true; return { t: 'at', p: 'P', a: [V('x')] }; } return a; }; }
+      var f = t(w(k.atom), w(k.lit), r);
+      return bad ? null : f;
+    };
+  }
+  // шаблоны: A — при означивании (свободны x, y), M — M ⊨ φ, X — φ(x)
+  var TPL = {
+    A: {
+      easy: [
+        function (a) { return a(['x', 'y']); },
+        function (a, l) { return l(['x']); },
+        function (a, l) { return un('not', a(['x', 'y'])); },
+        function (a) { return qu('ex', 'z', a(['x', 'z'])); },
+        function (a, l) { return bi('and', l(['x']), l(['y'])); }
+      ],
+      medium: [
+        function (a) { return a(['x', 'y'], 1); },
+        function (a, l, r) { return qu(Q(r), 'y', l(['x', 'y'], 1)); },
+        function (a, l, r) { return qu('ex', 'z', bi('and', l(['x', 'z']), l(['z', 'y'], 0))); },
+        function (a, l) { return bi('imp', l(['x']), l(['x', 'y'], 0)); },
+        function (a, l, r) { return qu(Q(r), 'x', l(['x'])); },
+        function (a, l, r) { return bi(r() < .5 ? 'and' : 'iff', l(['x'], 1), l(['y'], 1)); }
+      ],
+      hard: [
+        function (a) { return a(['x', 'y'], 2); },
+        function (a, l) { return qu('ex', 'z', bi('and', l(['x', 'z'], 1), l(['z', 'y'], 1))); },
+        function (a, l) { return qu('all', 'z', bi('imp', a(['x', 'z'], 1), l(['y', 'z'], 1))); },
+        function (a, l) { return qu('all', 'x', bi('imp', l(['x']), a(['x', 'y'], 1))); },
+        function (a, l) { return bi('iff', l(['x'], 1), qu('ex', 'z', l(['y', 'z'], 1))); },
+        function (a, l) { return qu('all', 'z', bi('imp', l(['z']), qu('ex', 'y', a(['y', 'z'])))); },
+        function (a, l) { return bi('imp', l(['x']), l(['y'])); }
+      ]
+    },
+    M: {
+      easy: [
+        function (a) { return a([], 1); },
+        function (a) { return a([], 0); },
+        function (a, l, r) { return qu(Q(r), 'x', a(['x'], 0)); },
+        function (a, l, r) { return qu('ex', 'x', bi('and', l(['x'], 0), l(['x'], 0))); },
+        function (a) { return qu('all', 'x', qu('ex', 'y', a(['x', 'y'], 0))); },
+        function (a) { return qu('ex', 'x', qu('all', 'y', a(['x', 'y'], 0))); },
+        function (a, l) { return bi('imp', a(['x'], 0), l(['x'], 1)); }
+      ],
+      medium: [
+        function (a) { return a([], 2); },
+        function (a, l) { return bi('imp', l(['x']), l(['x'])); },
+        function (a, l) { return qu('all', 'x', bi('imp', l(['x']), l(['x'], 1))); },
+        function (a, l) { return qu('all', 'x', qu('ex', 'y', l(['x', 'y'], 1))); },
+        function (a, l) { return qu('ex', 'x', qu('ex', 'y', a(['x', 'y'], 2))); },
+        function (a, l) { return qu('all', 'x', bi('imp', l(['x'], 0), qu('ex', 'y', l(['x', 'y'], 0)))); },
+        function (a, l) { return qu('ex', 'x', qu('all', 'y', l(['x', 'y'], 1))); },
+        function (a, l) { return bi('imp', a(['x', 'y'], 0), a(['x', 'y'], 1)); }
+      ],
+      hard: [
+        function (a, l) { return qu('all', 'x', bi('imp', l(['x']), qu('ex', 'y', bi('and', l(['x', 'y'], 1), l(['y'], 1))))); },
+        function (a, l) { return qu('ex', 'x', bi('and', l(['x'], 1), qu('all', 'y', bi('imp', l(['y'], 1), l(['x', 'y'], 0))))); },
+        function (a, l) { return qu('all', 'x', qu('all', 'y', bi('imp', a(['x', 'y'], 1), l(['x', 'y'], 1)))); },
+        function (a, l) { return qu('ex', 'x', qu('ex', 'y', a(['x', 'y'], 2))); },
+        function (a, l) { return bi('imp', a(['x', 'y'], 1), l(['x', 'y'], 1)); },
+        function (a, l) { return a([], 2); },
+        function (a, l) { return qu('all', 'x', bi('iff', l(['x'], 1), l(['x'], 2))); },
+        function (a, l) { return bi('imp', qu('ex', 'x', l(['x'], 1)), qu('all', 'x', l(['x'], 1))); },
+        function (a, l) { return qu('all', 'x', qu('all', 'y', bi('imp', l(['x']), l(['y'])))); }
+      ]
+    },
+    X: {
+      easy: [
+        function (a) { return a(['x'], 0); },
+        function (a, l) { return l(['x'], 1); },
+        function (a, l, r) { return bi(r() < .5 ? 'and' : 'or', l(['x'], 0), l(['x'], 0)); },
+        function (a, l) { return qu('ex', 'y', a(['x', 'y'], 0)); },
+        function (a, l) { return bi('imp', l(['x'], 0), l(['x'], 0)); }
+      ],
+      medium: [
+        function (a, l) { return qu('ex', 'y', bi('and', l(['y'], 0), a(['x', 'y'], 0))); },
+        function (a, l) { return qu('all', 'y', bi('imp', l(['y'], 0), l(['x', 'y'], 0))); },
+        function (a, l) { return qu('all', 'y', l(['x', 'y'], 1)); },
+        function (a, l) { return qu('ex', 'y', l(['x', 'y'], 1)); },
+        function (a, l) { return bi('imp', l(['x']), l(['x'])); },
+        function (a, l) { return bi('and', l(['x']), l(['x'])); },
+        function (a, l) { return l(['x'], 2); }
+      ],
+      hard: [
+        function (a, l) { return qu('ex', 'y', bi('and', a(['x', 'y'], 1), qu('all', 'z', bi('imp', a(['y', 'z'], 0), l(['z'], 1))))); },
+        function (a, l) { return qu('all', 'y', bi('imp', a(['x', 'y'], 0), qu('ex', 'z', bi('and', a(['y', 'z'], 0), l(['z'], 0))))); },
+        function (a, l) { return bi('iff', l(['x'], 1), l(['x'], 2)); },
+        function (a, l) { return qu('ex', 'y', a(['x', 'y'], 2)); },
+        function (a, l) { return qu('all', 'y', bi('imp', l(['y'], 1), l(['x', 'y'], 1))); },
+        function (a, l) { return bi('imp', l(['x'], 1), qu('ex', 'y', bi('and', l(['y']), l(['x', 'y'], 1)))); },
+        function (a, l) { return un('not', qu('ex', 'y', bi('and', l(['y'], 1), a(['x', 'y'], 1)))); }
+      ]
+    }
+  };
+  var DEPTH = { easy: 0, medium: 1, hard: 1 };
+
+  function sat(f, m) { var o = [], i; for (i = 0; i < m.n; i++) if (ev(f, m, { x: i, y: i, z: i, u: i, w: i })) o.push(i); return o; }
+
+  // набор из k формул вида kind; ok(f, список) — дополнительный отбор, ослабляется на последнем проходе
+  function genSet(r, kind, level, syms, k, ok) {
+    var out = [], seen = {}, mk = maker(r, syms, DEPTH[level]), order = [], pools = [TPL[kind][level]], li = LEVELS.indexOf(level);
+    if (level !== 'easy') pools.push(TPL[kind].easy);
+    pools.push(TPL[kind].medium);
+    for (var pass = 0; pass < pools.length * 2 && out.length < k; pass++) {
+      var tpls = pools[pass % pools.length], strict = pass < pools.length;
+      for (var tries = 0; tries < 260 && out.length < k; tries++) {
+        if (!order.length) order = shuffle(r, tpls);
+        var f = build(order.pop())(r, mk);
+        if (!f) continue;
+        var s = toTxt(f);
+        if (seen[s] || contradictory(f) || funCount(f) > FUNS[level]) continue;
+        if (!ok(f, out, strict)) continue;
+        seen[s] = 1; out.push(f);
+      }
+      order = [];
+    }
+    return out;
+  }
+  // не больше FUNS[level] вхождений f и g на формулу, g внутри g не вкладываем
+  var FUNS = { easy: 1, medium: 2, hard: 3 };
+  function funCount(f) {
+    var n = 0;
+    walk(f, function (g) {
+      if (g.t === 'f' || g.t === 'g') n++;
+      if (g.t === 'g' && g.a.some(function (s) { return s.t === 'g'; })) n += 9;
+    });
+    return n;
+  }
+  // A ∧ A, A → A, A ↔ ¬A и т. п. не нужны
+  function contradictory(f) {
+    var bad = false;
+    function core(g) { return toTxt(g.t === 'not' ? g.a : g); }
+    walk(f, function (g) { if (g.t in BIN && core(g.a) === core(g.b)) bad = true; });
+    return bad;
+  }
+
+  function genAssignments(seed, m) {
+    if (seed === 0) return [{ x: 0, y: 2, rest: 1 }, { x: 3, y: 2, rest: 1 }];
+    var r = mulberry32(seed * 13 + 77), n = m.n, x1 = ri(r, n), y1 = (x1 + 1 + ri(r, n - 1)) % n, x2, y2, c = ri(r, n);
+    do { x2 = ri(r, n); y2 = r() < 0.5 ? y1 : ri(r, n); } while (x2 === y2 || (x1 === x2 && y1 === y2) || (x1 === x2));
+    return [{ x: x1, y: y1, rest: c }, { x: x2, y: y2, rest: c }];
+  }
+
+  var BOOK_A = ['L(x,y)', 'H(f(x),y)', 'B(x,b,y)', '∃x P(x)', '∃y H(y,x)'];
+  var BOOK_M = ['P(x) → ¬P(f(x))', '∀x∃y H(x,y)', 'B(x,y,z) → B(z,y,x)', '∃x∃y B(x,g(x,y),y)', '∃x∃y B(f(x),g(x,y),f(y))',
+    'H(a,b)', 'H(a,f(b))', '∀x(P(x) → ∃y H(y,x))', '∃x∃y H(f(g(x,y)),f(y))', 'B(x,f(x),f(f(x)))'];
+  var BOOK_X = ['H(x,b)', 'P(f(x))', '∃y(P(y) ∧ L(x,y))', 'B(x,b,a) ∨ P(x)', '∀y(P(y) → H(x,y))', '∃y H(g(x,y),f(x))'];
+
+  // строки задания «верно / неверно»: { f, scope: 0 | 1 | 2 }, 0 — M ⊨ φ, i — M, v_i ⊨ φ
+  function genTruth(seed, level, syms, m, asg) {
+    var rows = [], fa, fm;
+    if (seed === 0) { fa = BOOK_A.map(P1); fm = BOOK_M.map(P1); }
+    else {
+      var r = mulberry32(seed * 31 + LEVELS.indexOf(level) * 7 + 5), best = null, bs = -1;
+      var e1 = envOf(asg[0]), e2 = envOf(asg[1]);
+      for (var t = 0; t < 12 && bs < 4; t++) {
+        var trivA = 0, trivM = 0, kM = level === 'hard' ? 7 : 6;
+        var A = genSet(r, 'A', level, syms, 3, function (f, out, strict) {
+          if (!strict) return true;
+          return ev(f, m, e1) !== ev(f, m, e2) || trivA++ % 4 === 3;
+        });
+        var M = genSet(r, 'M', level, syms, kM, function (f, out, strict) {
+          var tr = out.filter(function (g) { return valid(g, m); }).length, v = valid(f, m);
+          if (v ? tr >= Math.ceil(kM / 2) : out.length - tr >= Math.ceil(kM / 2)) return false;
+          if (strict && trivial(f)) { if (trivM || r() < 0.8) return false; trivM++; }
+          return true;
+        });
+        var s = (A.length === 3) + (M.length === kM) + (symsCovered(A.concat(M), syms) ? 1 : 0) + (M.some(function (f) { return free(f).length; }) ? 1 : 0);
+        if (s > bs) { bs = s; best = [A, M]; }
+      }
+      fa = best[0]; fm = best[1];
+    }
+    fa.forEach(function (f) { rows.push({ f: f, scope: 1 }, { f: f, scope: 2 }); });
+    fm.forEach(function (f) { rows.push({ f: f, scope: 0 }); });
+    return rows;
+  }
+  function symsCovered(list, syms) {
+    var o = {};
+    list.forEach(function (f) { var s = symbols(f); for (var k in s) o[k] = 1; });
+    return syms.split('').every(function (c) { return o[c]; });
+  }
+  function genMark(seed, level, syms, m) {
+    if (seed === 0) return BOOK_X.map(P1);
+    var r = mulberry32(seed * 37 + LEVELS.indexOf(level) * 7 + 9), best = null, bs = -1;
+    for (var t = 0; t < 12 && bs < 2; t++) {
+      var L5 = genSet(r, 'X', level, syms, 5, function (f, out, strict) {
+        var s = sat(f, m), key = s.join();
+        var same = out.filter(function (g) { return sat(g, m).join() === key; }).length;
+        if (strict) return s.length > 0 && s.length < m.n && same < 1 || (s.length === 0 && same < 1 && r() < 0.05);
+        return s.length < m.n && same < 2;
+      });
+      var sc = (L5.length === 5) + (symsCovered(L5, syms) ? 1 : 0);
+      if (sc > bs) { bs = sc; best = L5; }
+    }
+    return best;
+  }
+
+  // ----- фразы для перевода; refs — допустимые прочтения -----
+  var PHRASES = [
+    // лёгкие
+    { l: 0, ru: 'a — чёрная фигура, а b — белая', en: 'a is a black figure and b is a white one', refs: ['P(a) ∧ ¬P(b)'] },
+    { l: 0, ru: 'есть фигура, которая левее b', en: 'some figure is to the left of b', refs: ['∃x L(x,b)'] },
+    { l: 0, ru: 'есть фигура, которая ниже a', en: 'some figure is below a', refs: ['∃x H(a,x)'] },
+    { l: 0, ru: 'все фигуры чёрные', en: 'all figures are black', refs: ['∀x P(x)'] },
+    { l: 0, ru: 'есть белая фигура', en: 'there is a white figure', refs: ['∃x ¬P(x)'] },
+    { l: 0, ru: 'не все фигуры белые', en: 'not all figures are white', refs: ['¬∀x ¬P(x)'] },
+    { l: 0, ru: 'следующая за a по часовой стрелке фигура — чёрная', en: 'the figure next to a clockwise is black', refs: ['P(f(a))'] },
+    { l: 0, ru: 'следующая за b по часовой стрелке фигура выше, чем b', en: 'the figure next to b clockwise is above b', refs: ['H(f(b),b)'] },
+    { l: 0, ru: 'a левее b, но не выше b', en: 'a is to the left of b but not above b', refs: ['L(a,b) ∧ ¬H(a,b)'] },
+    { l: 0, ru: 'между a и b лежит какая-то фигура', en: 'some figure lies between a and b', refs: ['∃x B(a,x,b)'] },
+    { l: 0, ru: 'фигура g(a, b) чёрная, хотя сама a белая', en: 'the figure g(a, b) is black although a itself is white', refs: ['P(g(a,b)) ∧ ¬P(a)'] },
+    { l: 0, ru: 'если a чёрная, то и b чёрная', en: 'if a is black, then b is black too', refs: ['P(a) → P(b)'] },
+    // средние
+    { l: 1, book: 1, ru: 'через два шага по часовой стрелке всегда лежит фигура того же цвета', en: 'two steps clockwise there is always a figure of the same colour', refs: ['∀x(P(x) ↔ P(f(f(x))))'] },
+    { l: 1, ru: 'всякая чёрная фигура выше какой-нибудь белой', en: 'every black figure is above some white one', refs: ['∀x(P(x) → ∃y(¬P(y) ∧ H(x,y)))'] },
+    { l: 1, ru: 'есть чёрная фигура, левее которой нет ни одной фигуры', en: 'there is a black figure with no figure to the left of it', refs: ['∃x(P(x) ∧ ¬∃y L(y,x))'] },
+    { l: 1, ru: 'все фигуры, которые выше b, — чёрные', en: 'all figures above b are black', refs: ['∀x(H(x,b) → P(x))'] },
+    { l: 1, ru: 'левее a нет белых фигур', en: 'there are no white figures to the left of a', refs: ['¬∃x(L(x,a) ∧ ¬P(x))'] },
+    { l: 1, ru: 'за каждой чёрной фигурой по часовой стрелке следует белая', en: 'every black figure is followed clockwise by a white one', refs: ['∀x(P(x) → ¬P(f(x)))'] },
+    { l: 1, ru: 'между a и b лежит белая фигура', en: 'a white figure lies between a and b', refs: ['∃x(B(a,x,b) ∧ ¬P(x))'] },
+    { l: 1, ru: 'только чёрные фигуры лежат ниже a', en: 'only black figures are below a', refs: ['∀x(H(a,x) → P(x))'] },
+    { l: 1, ru: 'a и b одного цвета', en: 'a and b have the same colour', refs: ['P(a) ↔ P(b)'] },
+    { l: 1, ru: 'есть белая фигура, за которой по часовой стрелке следует тоже белая', en: 'there is a white figure followed clockwise by another white one', refs: ['∃x(¬P(x) ∧ ¬P(f(x)))'] },
+    { l: 1, ru: 'не все фигуры, которые левее b, белые', en: 'not all figures to the left of b are white', refs: ['¬∀x(L(x,b) → ¬P(x))'] },
+    { l: 1, ru: 'какая бы ни была фигура x, фигура g(x, a) — чёрная', en: 'whatever figure x is, the figure g(x, a) is black', refs: ['∀x P(g(x,a))'] },
+    { l: 1, ru: 'все фигуры одного цвета', en: 'all figures have the same colour', refs: ['∀x∀y(P(x) ↔ P(y))'] },
+    // сложные
+    { l: 2, book: 1, ru: 'между двумя фигурами всегда лежит фигура отличного от них цвета', en: 'between two figures there always lies a figure of a colour different from theirs',
+      refs: ['∀x∀y∀z(B(x,y,z) → (¬(P(y) ↔ P(x)) ∧ ¬(P(y) ↔ P(z))))', '∀x∀z(∃y B(x,y,z) → ∃y(B(x,y,z) ∧ ¬(P(y) ↔ P(x)) ∧ ¬(P(y) ↔ P(z))))'] },
+    { l: 2, ru: 'каждая чёрная фигура лежит между двумя белыми', en: 'every black figure lies between two white ones', refs: ['∀x(P(x) → ∃y∃z(B(y,x,z) ∧ ¬P(y) ∧ ¬P(z)))'] },
+    { l: 2, ru: 'всякая фигура, ниже которой ничего нет, — чёрная', en: 'every figure with nothing below it is black', refs: ['∀x(¬∃y H(x,y) → P(x))'] },
+    { l: 2, ru: 'любая белая фигура выше любой чёрной', en: 'every white figure is above every black one', refs: ['∀x∀y(¬P(x) ∧ P(y) → H(x,y))'] },
+    { l: 2, ru: 'есть чёрная фигура, которая левее всех белых', en: 'there is a black figure that is to the left of all white ones', refs: ['∃x(P(x) ∧ ∀y(¬P(y) → L(x,y)))'] },
+    { l: 2, ru: 'никакая фигура не лежит между двумя чёрными', en: 'no figure lies between two black ones', refs: ['¬∃x∃y∃z(P(x) ∧ P(z) ∧ B(x,y,z))'] },
+    { l: 2, ru: 'если следующая по часовой стрелке фигура ниже данной, то она другого цвета', en: 'if the next figure clockwise is below the given one, it has a different colour', refs: ['∀x(H(x,f(x)) → ¬(P(x) ↔ P(f(x))))'] },
+    { l: 2, eq: 1, ru: 'есть по крайней мере две чёрные фигуры', en: 'there are at least two black figures', refs: ['∃x∃y(P(x) ∧ P(y) ∧ x≠y)'] },
+    { l: 2, eq: 1, ru: 'есть ровно одна белая фигура', en: 'there is exactly one white figure', refs: ['∃x(¬P(x) ∧ ∀y(¬P(y) → y=x))'] },
+    { l: 2, eq: 1, ru: 'все фигуры, кроме a, белые, а a чёрная', en: 'all figures except a are white, and a is black', refs: ['P(a) ∧ ∀x(x≠a → ¬P(x))'] },
+    { l: 2, ru: 'какие бы две фигуры ни взять, если первая левее второй, то g от них — чёрная фигура', en: 'for any two figures, if the first is to the left of the second, then g of them is a black figure', refs: ['∀x∀y(L(x,y) → P(g(x,y)))'] },
+    { l: 2, ru: 'у каждой фигуры, которая выше b, следующая по часовой стрелке — белая', en: 'every figure above b is followed clockwise by a white one', refs: ['∀x(H(x,b) → ¬P(f(x)))'] }
+  ];
+  PHRASES.forEach(function (p) {
+    p.f = p.refs.map(P1);
+    var o = {};
+    p.f.forEach(function (f) { var s = symbols(f); for (var k in s) if (k !== 'P' && k !== '=') o[k] = 1; });
+    p.need = Object.keys(o);
+  });
+  function genPhrases(seed, level, syms) {
+    if (seed === 0) return PHRASES.filter(function (p) { return p.book; });
+    var r = mulberry32(seed * 41 + 3), li = LEVELS.indexOf(level), out = [], order = [li, li - 1, li - 2, li + 1, li + 2];
+    order.forEach(function (l) {
+      var pool = PHRASES.filter(function (p) { return p.l === l && p.need.every(function (c) { return syms.indexOf(c) >= 0; }); });
+      out = out.concat(shuffle(r, pool).slice(0, 3 - out.length));
+    });
+    return out;
+  }
+  // { ok, counter, pv, uv }: пробуем все прочтения; контрпример даём к первому
+  function checkTranslation(u, ph, cur) {
+    for (var i = 0; i < ph.f.length; i++) if (!distinguish(u, ph.f[i], cur)) return { ok: true, reading: i };
+    // контрпример к первому прочтению, по возможности такой, где все прочтения совпадают
+    var c = distinguish(u, ph.f[0], cur);
+    return { ok: false, counter: c, pv: ev(ph.f[0], c, {}), uv: ev(u, c, {}) };
+  }
+
+  // ----- интерпретация -----
+  function interp(m) {
+    var o = { P: [], H: [], L: [], B: [], f: [], g: [] }, i, j, k;
+    for (i = 0; i < m.n; i++) {
+      if (P(m, i)) o.P.push(i);
+      o.f.push(F(m, i)); o.g.push([]);
+      for (j = 0; j < m.n; j++) {
+        if (H(m, i, j)) o.H.push([i, j]);
+        if (L(m, i, j)) o.L.push([i, j]);
+        o.g[i].push(G(m, i, j));
+        for (k = 0; k < m.n; k++) if (B(m, i, j, k)) o.B.push([i, j, k]);
+      }
+    }
+    return o;
+  }
+
+  function selfTest() {
+    var errs = [], m = BOOK, I = interp(m), as = genAssignments(0, m);
+    function eq(a, b, w) { if (JSON.stringify(a) !== JSON.stringify(b)) errs.push(w + ': ' + JSON.stringify(a) + ' ≠ ' + JSON.stringify(b)); }
+    function S(l) { return l.map(function (t) { return t.join(''); }).sort().join(' '); }
+    // 0 △, 1 ▲, 2 □, 3 ■; ответы из задачника
+    eq(I.P, [1, 3], 'P');
+    eq(S(I.H), '01 02 03 12 32', 'H');
+    eq(S(I.L), '01 21 30 31 32', 'L');
+    eq(S(I.B), '012 032 103 123 210 230 301 321', 'B');
+    eq(I.f, [1, 2, 3, 0], 'f');
+    eq([I.g[3][1], I.g[1][3], I.g[2][3], I.g[0][2], I.g[2][2]], [0, 0, 3, 0, 2], 'g');
+    var rows = genTruth(0, 'medium', 'HLBfgc', m, as);
+    eq(rows.map(function (q) { return +rowValue(q, m, as); }).join(''), '0111101101' + '1011100111', 'truth');
+    PHRASES.filter(function (p) { return p.book; }).forEach(function (p) { p.f.forEach(function (f) { eq(ev(f, m, {}), true, p.ru); }); });
+    return errs;
+  }
+  function rowValue(q, m, asg) { return q.scope ? ev(q.f, m, envOf(asg[q.scope - 1])) : valid(q.f, m); }
+
+  return {
+    LAYOUTS: LAYOUTS, LEVELS: LEVELS, PHRASES: PHRASES, BIN: BIN, VARS: VARS, genModel: genModel, genAssignments: genAssignments,
+    genTruth: genTruth, genMark: genMark, genPhrases: genPhrases, checkTranslation: checkTranslation, interp: interp,
+    ev: ev, term: term, valid: valid, closure: closure, free: free, sat: sat, envOf: envOf, rowValue: rowValue, symbols: symbols,
+    parse: parse, toTex: toTex, toTxt: toTxt, termTxt: termTxt, H: H, L: L, B: B, P: P, trivial: trivial, refModels: refModels,
+    distinguish: distinguish, selfTest: selfTest
+  };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = Core, SYMS = 'HLBfgc';
+
+  /* ================= Тексты ================= */
+  var I18N = {
+    ru: {
+      title: 'Формулы логики предикатов в модели',
+      lead: 'Фигуры образуют универсум модели M. Найдите интерпретацию символов, оцените формулы, отметьте фигуры, на которых формула истинна, и запишите фразы на языке логики предикатов.',
+      variant: 'Вариант', open: 'Открыть', book: 'Упражнение 9.15', newTask: 'Новое задание',
+      level: 'Сложность', easy: 'Лёгкое', medium: 'Среднее', hard: 'Сложное',
+      symLabel: 'Символы в формулах', symC: 'константы a, b',
+      tabs: { int: 'Интерпретация', truth: 'Верно или неверно', mark: 'Отметить фигуры', tr: 'Перевод' },
+      guides: 'Показать уровни', secModel: 'Модель', semHead: 'Напоминание о семантике',
+      badVariant: 'Номер варианта: целое число от 1 до 99999.',
+      figs: { tri: ['белый треугольник', 'чёрный треугольник'], sq: ['белый квадрат', 'чёрный квадрат'], cir: ['белый круг', 'чёрный круг'] },
+      ariaModel: function (s) { return 'Фигуры по часовой стрелке, начиная с верхней: ' + s; },
+      interpHead: 'Интерпретация',
+      iP: '<i>P</i>(<i>x</i>): <i>x</i> — чёрная фигура', iH: '<i>H</i>(<i>x</i>, <i>y</i>): <i>x</i> расположен выше <i>y</i>', iL: '<i>L</i>(<i>x</i>, <i>y</i>): <i>x</i> расположен левее <i>y</i>',
+      iBd: '<i>B</i>(<i>x</i>, <i>y</i>, <i>z</i>): <i>y</i> лежит между <i>x</i> и <i>z</i>, то есть <i>x</i> и <i>z</i> — противоположные вершины ромба, а <i>y</i> — соседняя вершина и для <i>x</i>, и для <i>z</i>',
+      iB: '<i>B</i>(<i>x</i>, <i>y</i>, <i>z</i>): <i>y</i> лежит между <i>x</i> и <i>z</i>, то есть <i>x</i> и <i>z</i> — два разных соседа <i>y</i> по кругу',
+      iF: '<i>f</i>(<i>x</i>) — ближайшая к <i>x</i> фигура по часовой стрелке',
+      iGd: '<i>g</i>(<i>x</i>, <i>y</i>) — самая высокая из фигур <i>x</i> и <i>y</i>; если они разные и на одном уровне, то другая фигура, которая выше и <i>x</i>, и <i>y</i>; <i>g</i>(<i>x</i>, <i>x</i>) = <i>x</i>',
+      iG: '<i>g</i>(<i>x</i>, <i>y</i>) — самая высокая из фигур <i>x</i> и <i>y</i>; если они разные и на одном уровне, то самая верхняя фигура модели; <i>g</i>(<i>x</i>, <i>x</i>) = <i>x</i>',
+      sem: ['M, v ⊨ ∀xφ, если M, v[x ↦ d] ⊨ φ для любой фигуры d.', 'M, v ⊨ ∃xφ, если M, v[x ↦ d] ⊨ φ хотя бы для одной фигуры d.', 'M ⊨ φ, если φ истинна в M при любом означивании.', '¬ и кванторы связывают сильнее, чем ∧, затем ∨, →, ↔.'],
+      check: 'Проверить', checkAll: 'Проверить все', reset: 'Сбросить ответы', noAnswer: 'нет ответа', correct: 'верно',
+      errors: function (k) { return 'ошибок: ' + k; }, breakdown: 'Разбор', hide: 'Скрыть разбор', answer: 'Показать ответ', hideAnswer: 'Скрыть ответ',
+      total: function (r, d, n) { return 'Проверено: ' + d + ' из ' + n + '. Без ошибок: ' + r + ' из ' + d + '.'; }, allOk: 'Всё верно.',
+      intLead: 'Укажите, чему равны значения символов в этой модели.',
+      hP: 'Отметьте все фигуры, входящие в множество.', hH: 'Отметьте клетку, если фигура из строки <i>x</i> выше фигуры из столбца <i>y</i>.', hL: 'Отметьте клетку, если фигура из строки <i>x</i> левее фигуры из столбца <i>y</i>.',
+      hB: 'Нажимайте на фигуры по порядку: <i>x</i>, <i>y</i>, <i>z</i>. Третья фигура добавит тройку.', hF: 'Нажмите на клетку и выберите значение функции.', hG: 'Строка — <i>x</i>, столбец — <i>y</i>. Нажмите на клетку и выберите значение.',
+      back: 'Стереть последнюю', removeTriple: 'Удалить тройку', chosen: 'Выбрано троек: ', missed: 'Пропущено:', clear: 'Очистить', choose: 'Выбрать значение',
+      cellR: function (s, x, y) { return s + ': ' + x + ', ' + y; },
+      right: 'ответ правильный', wrong: 'ошибка',
+      truthLead: 'Оцените корректность каждого утверждения.', yes: 'Верно', no: 'Неверно',
+      asgHead: 'При заданных означиваниях', rest: 'остальные переменные', modelHead: 'В модели, при любом означивании', mineHead: 'Свои формулы',
+      markLead: 'Для каждой формулы отметьте фигуры, которые можно приписать переменной x так, чтобы формула стала истинной.',
+      formula: 'Формула', none: 'ни на одной', noneAria: function (i) { return 'Формула ' + i + ' не истинна ни на одной фигуре'; }, cellAria: function (i, w) { return 'Формула ' + i + ' истинна, если x — ' + w; },
+      few: 'С выбранными символами мало разных формул. Добавьте символы, чтобы заданий стало больше.',
+      lgHit: 'верная отметка', lgExtra: 'лишняя отметка', lgMiss: 'пропущено',
+      trLead: 'Запишите фразы на языке логики предикатов. Подойдёт любая формула, равносильная образцу на всех расположениях и раскрасках фигур, которые бывают в тренажёре.',
+      phrase: 'Фраза', eqHint: 'Здесь понадобится равенство.', inputAria: 'Формула для фразы ',
+      trOk: 'Верно, формула подходит.', trOkRead: 'Верно. Фразу можно прочитать двумя способами, ваша формула передаёт один из них.',
+      trHere: function (v) { return 'В модели этого задания фраза ' + (v ? 'истинна' : 'ложна') + '.'; },
+      trBad: 'Формула не подходит.', trCounterCur: 'В модели этого задания', trCounter: 'В такой модели',
+      trDiff: function (p, u) { return ' фраза ' + (p ? 'истинна' : 'ложна') + ', а ваша формула ' + (u ? 'истинна' : 'ложна') + '.'; },
+      trFree: function (l) { return 'Свободные переменные: ' + l + '. Свяжите их кванторами.'; }, refAns: 'Образец:', refOr: 'Другое прочтение:',
+      customOpen: 'Ввести свою формулу', customAdd: 'Добавить', cancel: 'Отмена', customLabel: 'Своя формула', scope: 'Утверждение', mine: 'своя формула', remove: 'Удалить формулу ',
+      hint: 'Нажимайте кнопки или печатайте: A для ∀, E для ∃, ~ для ¬, & для ∧, | для ∨, -> для →, <-> для ↔. Переменные: x, y, z, u, w. Пример: Ax(P(x) -> Ey H(y,x)).',
+      errXonly: 'Свободной может быть только переменная x.', errDup: 'Эта формула уже есть в списке.',
+      err: {
+        empty: 'Введите формулу.', long: 'Слишком длинная формула.', end: 'Формула обрывается.', paren: 'Не хватает закрывающей скобки.',
+        char: function (e) { return 'Непонятный символ «' + e.ch + '» (позиция ' + e.pos + ').'; },
+        tok: function (e) { return 'Перед «' + e.ch + '» чего-то не хватает (позиция ' + e.pos + ').'; },
+        extra: function (e) { return 'Лишняя «)» (позиция ' + e.pos + ').'; },
+        args: function (e) { return 'После ' + e.sym + ' нужны аргументы в скобках (позиция ' + e.pos + ').'; },
+        arity: function (e) { return e.sym + ' принимает аргументов: ' + e.need + ', а здесь их ' + e.got + ' (позиция ' + e.pos + ').'; },
+        term: function (e) { return 'Здесь нужен терм: переменная, константа, f(…) или g(…), а стоит «' + e.ch + '» (позиция ' + e.pos + ').'; },
+        qvar: function (e) { return 'После квантора нужна переменная (позиция ' + e.pos + ').'; },
+        eq: function (e) { return 'Терм сам по себе не формула: перед «' + e.ch + '» нужен предикат или равенство (позиция ' + e.pos + ').'; }
+      },
+      T: 'истинна', F: 'ложна',
+      black: ' — чёрная', white: ' — белая', above: ' выше ', nabove: ' не выше ', left: ' левее ', nleft: ' не левее ', and: ' и ',
+      between: function (x, y, z) { return y + ' лежит между ' + x + ' и ' + z; }, nbetween: function (x, y, z) { return y + ' не лежит между ' + x + ' и ' + z; },
+      same: ' — одна и та же фигура', diff: ' — разные фигуры',
+      both: 'обе части истинны', falsePart: 'есть ложная часть', truePart: 'есть истинная часть', noneTrue: 'обе части ложны',
+      anteF: 'посылка ложна', consT: 'заключение истинно', impF: 'посылка истинна, а заключение ложно', iffT: 'значения частей совпадают', iffF: 'значения частей разные',
+      take: 'достаточно взять ', noFig: function (v) { return 'не подходит ни одна фигура ' + v; }, counter: 'контрпример: ', allFig: function (v) { return 'подходит любая фигура ' + v; },
+      openVars: function (l) { return 'Переменные ' + l + ' свободны, поэтому проверяем все означивания.'; }, openOne: function (l) { return 'Переменная ' + l + ' свободна, поэтому проверяем все означивания.'; },
+      anteCases: 'посылка истинна только в этих случаях, и заключение в них тоже истинно:', anteNever: 'посылка всегда ложна', at: 'При ', andMore: function (k) { return 'и ещё случаев: ' + k; }
+    },
+    en: {
+      title: 'First-Order Formulas in a Model',
+      lead: 'The figures form the domain of the model M. Find the interpretation of the symbols, evaluate formulas, mark the figures a formula is true of, and translate phrases into first-order logic.',
+      variant: 'Variant', open: 'Open', book: 'Textbook exercise', newTask: 'New task',
+      level: 'Difficulty', easy: 'Easy', medium: 'Medium', hard: 'Hard',
+      symLabel: 'Symbols in formulas', symC: 'constants a, b',
+      tabs: { int: 'Interpretation', truth: 'True or false', mark: 'Mark the figures', tr: 'Translation' },
+      guides: 'Show levels', secModel: 'Model', semHead: 'Semantics reminder',
+      badVariant: 'Variant number: a whole number from 1 to 99999.',
+      figs: { tri: ['white triangle', 'black triangle'], sq: ['white square', 'black square'], cir: ['white circle', 'black circle'] },
+      ariaModel: function (s) { return 'Figures clockwise from the topmost one: ' + s; },
+      interpHead: 'Interpretation',
+      iP: '<i>P</i>(<i>x</i>): <i>x</i> is a black figure', iH: '<i>H</i>(<i>x</i>, <i>y</i>): <i>x</i> is above <i>y</i>', iL: '<i>L</i>(<i>x</i>, <i>y</i>): <i>x</i> is to the left of <i>y</i>',
+      iBd: '<i>B</i>(<i>x</i>, <i>y</i>, <i>z</i>): <i>y</i> lies between <i>x</i> and <i>z</i>, that is, <i>x</i> and <i>z</i> are opposite vertices of the diamond and <i>y</i> is adjacent to both',
+      iB: '<i>B</i>(<i>x</i>, <i>y</i>, <i>z</i>): <i>y</i> lies between <i>x</i> and <i>z</i>, that is, <i>x</i> and <i>z</i> are the two different neighbours of <i>y</i> around the circle',
+      iF: '<i>f</i>(<i>x</i>) is the figure next to <i>x</i> clockwise',
+      iGd: '<i>g</i>(<i>x</i>, <i>y</i>) is the higher of <i>x</i> and <i>y</i>; if they are different and on the same level, it is the other figure that is above both; <i>g</i>(<i>x</i>, <i>x</i>) = <i>x</i>',
+      iG: '<i>g</i>(<i>x</i>, <i>y</i>) is the higher of <i>x</i> and <i>y</i>; if they are different and on the same level, it is the topmost figure of the model; <i>g</i>(<i>x</i>, <i>x</i>) = <i>x</i>',
+      sem: ['M, v ⊨ ∀xφ if M, v[x ↦ d] ⊨ φ for every figure d.', 'M, v ⊨ ∃xφ if M, v[x ↦ d] ⊨ φ for at least one figure d.', 'M ⊨ φ if φ is true in M under every assignment.', '¬ and quantifiers bind tighter than ∧, then ∨, →, ↔.'],
+      check: 'Check', checkAll: 'Check all', reset: 'Clear answers', noAnswer: 'no answer', correct: 'correct',
+      errors: function (k) { return 'errors: ' + k; }, breakdown: 'Breakdown', hide: 'Hide breakdown', answer: 'Show answer', hideAnswer: 'Hide answer',
+      total: function (r, d, n) { return 'Checked: ' + d + ' of ' + n + '. Without errors: ' + r + ' of ' + d + '.'; }, allOk: 'Everything is correct.',
+      intLead: 'Say what each symbol denotes in this model.',
+      hP: 'Mark every figure that belongs to the set.', hH: 'Mark a cell if the figure in row <i>x</i> is above the figure in column <i>y</i>.', hL: 'Mark a cell if the figure in row <i>x</i> is to the left of the figure in column <i>y</i>.',
+      hB: 'Click figures in order: <i>x</i>, <i>y</i>, <i>z</i>. The third one adds the triple.', hF: 'Click a cell and choose the value of the function.', hG: 'Rows are <i>x</i>, columns are <i>y</i>. Click a cell and choose the value.',
+      back: 'Undo last', removeTriple: 'Remove triple', chosen: 'Triples chosen: ', missed: 'Missed:', clear: 'Clear', choose: 'Choose a value',
+      cellR: function (s, x, y) { return s + ': ' + x + ', ' + y; },
+      right: 'right answer', wrong: 'mistake',
+      truthLead: 'Decide whether each statement is correct.', yes: 'True', no: 'False',
+      asgHead: 'Under the given assignments', rest: 'all other variables', modelHead: 'In the model, under every assignment', mineHead: 'Your formulas',
+      markLead: 'For each formula, mark the figures that make it true when assigned to the variable x.',
+      formula: 'Formula', none: 'none', noneAria: function (i) { return 'Formula ' + i + ' is true of no figure'; }, cellAria: function (i, w) { return 'Formula ' + i + ' is true when x is the ' + w; },
+      few: 'The selected symbols give few different formulas. Add symbols to get more tasks.',
+      lgHit: 'correct mark', lgExtra: 'extra mark', lgMiss: 'missed',
+      trLead: 'Translate the phrases into first-order logic. Any formula is accepted if it is equivalent to the sample on all arrangements and colourings used in this trainer.',
+      phrase: 'Phrase', eqHint: 'You will need equality here.', inputAria: 'Formula for phrase ',
+      trOk: 'Correct, the formula works.', trOkRead: 'Correct. The phrase can be read in two ways, and your formula expresses one of them.',
+      trHere: function (v) { return 'In the model of this task the phrase is ' + (v ? 'true' : 'false') + '.'; },
+      trBad: 'The formula does not work.', trCounterCur: 'In the model of this task', trCounter: 'In this model',
+      trDiff: function (p, u) { return ' the phrase is ' + (p ? 'true' : 'false') + ', but your formula is ' + (u ? 'true' : 'false') + '.'; },
+      trFree: function (l) { return 'Free variables: ' + l + '. Bind them with quantifiers.'; }, refAns: 'Sample:', refOr: 'Another reading:',
+      customOpen: 'Enter your own formula', customAdd: 'Add', cancel: 'Cancel', customLabel: 'Your formula', scope: 'Statement', mine: 'your formula', remove: 'Remove formula ',
+      hint: 'Use the buttons or type: A for ∀, E for ∃, ~ for ¬, & for ∧, | for ∨, -> for →, <-> for ↔. Variables: x, y, z, u, w. Example: Ax(P(x) -> Ey H(y,x)).',
+      errXonly: 'Only the variable x may be free.', errDup: 'This formula is already in the list.',
+      err: {
+        empty: 'Type a formula.', long: 'The formula is too long.', end: 'The formula ends too early.', paren: 'A closing parenthesis is missing.',
+        char: function (e) { return 'Unexpected symbol “' + e.ch + '” (position ' + e.pos + ').'; },
+        tok: function (e) { return 'Something is missing before “' + e.ch + '” (position ' + e.pos + ').'; },
+        extra: function (e) { return 'Extra “)” (position ' + e.pos + ').'; },
+        args: function (e) { return e.sym + ' needs arguments in parentheses (position ' + e.pos + ').'; },
+        arity: function (e) { return e.sym + ' takes ' + e.need + ' argument(s), but there are ' + e.got + ' here (position ' + e.pos + ').'; },
+        term: function (e) { return 'A term is needed here (a variable, a constant, f(…) or g(…)), not “' + e.ch + '” (position ' + e.pos + ').'; },
+        qvar: function (e) { return 'A quantifier must be followed by a variable (position ' + e.pos + ').'; },
+        eq: function (e) { return 'A term alone is not a formula: a predicate or equality is needed before “' + e.ch + '” (position ' + e.pos + ').'; }
+      },
+      T: 'true', F: 'false',
+      black: ' is black', white: ' is white', above: ' is above ', nabove: ' is not above ', left: ' is to the left of ', nleft: ' is not to the left of ', and: ' and ',
+      between: function (x, y, z) { return y + ' lies between ' + x + ' and ' + z; }, nbetween: function (x, y, z) { return y + ' does not lie between ' + x + ' and ' + z; },
+      same: ' are the same figure', diff: ' are different figures',
+      both: 'both parts are true', falsePart: 'one part is false', truePart: 'one part is true', noneTrue: 'both parts are false',
+      anteF: 'the antecedent is false', consT: 'the consequent is true', impF: 'the antecedent is true but the consequent is false', iffT: 'the parts have the same value', iffF: 'the parts have different values',
+      take: 'it is enough to take ', noFig: function (v) { return 'no figure ' + v + ' works'; }, counter: 'counterexample: ', allFig: function (v) { return 'every figure ' + v + ' works'; },
+      openVars: function (l) { return 'The variables ' + l + ' are free, so we check every assignment.'; }, openOne: function (l) { return 'The variable ' + l + ' is free, so we check every assignment.'; },
+      anteCases: 'the antecedent is true only in these cases, and so is the consequent:', anteNever: 'the antecedent is always false', at: 'With ', andMore: function (k) { return 'and more cases: ' + k; }
+    }
+  };
+
+  /* ================= Состояние ================= */
+  var lang = 'ru', level = 'medium', syms = SYMS, seed = 0, tab = 'int', guides = false;
+  var TABS = ['int', 'truth', 'mark', 'tr'];
+  var m, asg, I, S;            // модель, означивания, правильная интерпретация, ответы
+  var customT = [], customX = [], form = { truth: null, mark: null };
+  var mathOn = !!window.__mjReady;
+  function T(k) { var v = I18N[lang][k]; return typeof v === 'function' ? v.apply(null, [].slice.call(arguments, 1)) : v; }
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+  function btn(cls, text, k, fn) { var b = el('button', cls); b.type = 'button'; b.textContent = text; if (k) b.setAttribute('data-k', k); b.addEventListener('click', fn); return b; }
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem('fol-' + k); localStorage.setItem('fol-' + k, v); } catch (e) { /* хранилище недоступно */ } return null; }
+  function errText(e) { var v = I18N[lang].err[e.err]; return typeof v === 'function' ? v(e) : v; }
+
+  /* ================= Фигуры и формулы ================= */
+  function shape(s, c, x, y, r) {
+    var cl = ' class="c' + c + '"';
+    if (s === 'cir') return '<circle' + cl + ' cx="' + x + '" cy="' + y + '" r="' + r * 0.9 + '"/>';
+    if (s === 'sq') return '<rect' + cl + ' x="' + (x - r * .82) + '" y="' + (y - r * .82) + '" width="' + r * 1.64 + '" height="' + r * 1.64 + '"/>';
+    return '<path' + cl + ' d="M' + x + ',' + (y - r * .95) + ' L' + (x + r * 1.02) + ',' + (y + r * .8) + ' L' + (x - r * 1.02) + ',' + (y + r * .8) + ' Z"/>';
+  }
+  function figName(i, mm) { var f = (mm || m).figs[i]; return I18N[lang].figs[f.s][f.c]; }
+  function fig(i) { return '<svg class="fig" viewBox="0 0 24 24" role="img" aria-label="' + figName(i) + '">' + shape(m.figs[i].s, m.figs[i].c, 12, 12, 10) + '</svg>'; }
+  function modelSvg(mm, opt) {
+    var K = 70, R = 26, o = 40, mx = 0, my = 0, s = '';
+    mm.pos.forEach(function (p) { mx = Math.max(mx, p[0]); my = Math.max(my, p[1]); });
+    var W = mx * K + 2 * o, Hh = my * K + 2 * o;
+    if (opt.guides) mm.pos.forEach(function (p) {
+      s += '<path class="guide" d="M0,' + (p[1] * K + o) + ' H' + W + ' M' + (p[0] * K + o) + ',0 V' + Hh + '"/>';
+    });
+    mm.pos.forEach(function (p, i) {
+      var x = p[0] * K + o, y = p[1] * K + o;
+      s += shape(mm.figs[i].s, mm.figs[i].c, x, y, R);
+      var lb = !opt.ab ? '' : (mm.a === i ? 'a' : '') + (mm.b === i ? (mm.a === i ? ', b' : 'b') : '');
+      if (lb) s += '<text x="' + (x + R + 5) + '" y="' + (y + 7) + '">' + lb + '</text>';
+    });
+    var names = mm.figs.map(function (_, i) { return figName(i, mm); }).join(', ');
+    return '<svg class="model' + (opt.mini ? ' mini' : '') + '" viewBox="0 0 ' + (W + (opt.ab ? 24 : 0)) + ' ' + Hh + '" role="img" aria-label="' + T('ariaModel', names) + '">' + s + '</svg>';
+  }
+  function math(f, prefix) {
+    var tex = (prefix ? prefix[0] : '') + C.toTex(f), txt = (prefix ? prefix[1] : '') + C.toTxt(f);
+    if (mathOn) try {
+      var svg = MathJax.tex2svg(tex, { display: false }).querySelector('svg');
+      svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('role');
+      return '<span class="m" role="img" aria-label="' + txt + '">' + svg.outerHTML + '</span>';
+    } catch (e) { /* запасной вариант ниже */ }
+    return '<span class="m m-fallback">' + txt.replace(/[a-zA-Z]+/g, '<i>$&</i>') + '</span>';
+  }
+  function v_(s) { return '<i>' + s + '</i>'; }
+  function maps(v, d) { return v_(v) + ' ↦ ' + fig(d); }
+  function sub(s, i) { return '<i>' + s + '</i><sub>' + i + '</sub>'; }
+
+  /* ================= Разбор ================= */
+  // значения функций, входящих в термы: f(△) = ▲
+  function termSteps(t, e, out) {
+    if (!t.a) return;
+    t.a.forEach(function (s) { termSteps(s, e, out); });
+    var s = v_(t.t) + '(' + t.a.map(function (q) { return fig(C.term(q, m, e)); }).join(', ') + ') = ' + fig(C.term(t, m, e));
+    if (out.indexOf(s) < 0) out.push(s);
+  }
+  function atomText(f, e) {
+    var st = [], d = f.a.map(function (t) { termSteps(t, e, st); return C.term(t, m, e); }), g = d.map(fig), v = C.ev(f, m, e), s;
+    if (f.p === 'P') s = g[0] + T(v ? 'black' : 'white');
+    else if (f.p === 'H') s = g[0] + T(v ? 'above' : 'nabove') + g[1];
+    else if (f.p === 'L') s = g[0] + T(v ? 'left' : 'nleft') + g[1];
+    else if (f.p === 'B') s = T(v ? 'between' : 'nbetween', g[0], g[1], g[2]);
+    else s = g[0] + T('and') + g[1] + T(v ? 'same' : 'diff');
+    return st.concat(s).join('; ');
+  }
+  function withV(e, v, d) { var o = {}; for (var k in e) o[k] = e[k]; o[v] = d; return o; }
+  function witness(f, e) { // фигура, решающая значение квантора
+    var want = f.t === 'ex';
+    for (var i = 0; i < m.n; i++) if (C.ev(f.a, m, withV(e, f.v, i)) === want) return i;
+    return -1;
+  }
+  function brief(f, e) {
+    var v = C.ev(f, m, e), a, b, w;
+    if (f.t === 'at') return atomText(f, e);
+    if (f.t === 'not') return brief(f.a, e);
+    if (f.t === 'all' || f.t === 'ex') {
+      w = witness(f, e);
+      if (w < 0) return T(f.t === 'ex' ? 'noFig' : 'allFig', v_(f.v));
+      return (f.t === 'ex' ? '' : T('counter')) + maps(f.v, w) + ': ' + brief(f.a, withV(e, f.v, w));
+    }
+    a = C.ev(f.a, m, e); b = C.ev(f.b, m, e);
+    if (f.t === 'and' && !v) return brief(a ? f.b : f.a, e);
+    if (f.t === 'or' && v) return brief(a ? f.a : f.b, e);
+    if (f.t === 'imp' && !a) return T('anteF') + ': ' + brief(f.a, e);
+    if (f.t === 'imp' && b) return T('consT') + ': ' + brief(f.b, e);
+    return brief(f.a, e) + '; ' + brief(f.b, e);
+  }
+  function verdict(v) { return ' — <b>' + T(v ? 'T' : 'F') + '</b>'; }
+  function li(html, kids) { return '<li>' + html + (kids && kids.length ? '<ul class="ex">' + kids.join('') + '</ul>' : '') + '</li>'; }
+  // узел разбора для формулы f при означивании e
+  function explain(f, e) {
+    var v = C.ev(f, m, e), hd = math(f) + verdict(v), a, b, w, i, kids;
+    if (f.t === 'at') return li(hd + ': ' + atomText(f, e));
+    if (f.t === 'not') return li(hd, [explain(f.a, e)]);
+    if (f.t === 'all' || f.t === 'ex') {
+      w = witness(f, e);
+      if (w >= 0) return li(hd + ': ' + T(f.t === 'ex' ? 'take' : 'counter') + maps(f.v, w), [explain(f.a, withV(e, f.v, w))]);
+      if (f.t === 'all') { var c = cases(f, e); if (c) return li(hd + ': ' + c.text, c.kids); }
+      kids = [];
+      for (i = 0; i < m.n; i++) kids.push(li(maps(f.v, i) + ': ' + brief(f.a, withV(e, f.v, i))));
+      return li(hd + ': ' + T(f.t === 'ex' ? 'noFig' : 'allFig', v_(f.v)), kids);
+    }
+    a = C.ev(f.a, m, e); b = C.ev(f.b, m, e);
+    var A = function () { return explain(f.a, e); }, B = function () { return explain(f.b, e); };
+    if (f.t === 'and') return v ? li(hd + ': ' + T('both'), [A(), B()]) : li(hd + ': ' + T('falsePart'), [a ? B() : A()]);
+    if (f.t === 'or') return v ? li(hd + ': ' + T('truePart'), [a ? A() : B()]) : li(hd + ': ' + T('noneTrue'), [A(), B()]);
+    if (f.t === 'imp') return !a ? li(hd + ': ' + T('anteF'), [A()]) : b ? li(hd + ': ' + T('consT'), [B()]) : li(hd + ': ' + T('impF'), [A(), B()]);
+    return li(hd + ': ' + T(v ? 'iffT' : 'iffF'), [A(), B()]);
+  }
+  // ∀x∀y…(A → B), истинная: перечисляем случаи, где истинна посылка
+  function cases(f, e) {
+    var vs = [], g = f, list = [];
+    while (g.t === 'all') { if (vs.indexOf(g.v) >= 0) return null; vs.push(g.v); g = g.a; }
+    if (vs.length < 2 || g.t !== 'imp') return null;
+    (function rec(i, env) {
+      if (i === vs.length) { if (C.ev(g.a, m, env)) list.push(env); return; }
+      for (var d = 0; d < m.n; d++) rec(i + 1, withV(env, vs[i], d));
+    })(0, e);
+    if (!list.length) return { text: T('anteNever'), kids: [] };
+    var kids = list.slice(0, 12).map(function (env) { return li(vs.map(function (x) { return maps(x, env[x]); }).join(', ') + ': ' + brief(g.b, env)); });
+    if (list.length > 12) kids.push(li(T('andMore', list.length - 12)));
+    return { text: T('anteCases'), kids: kids };
+  }
+  function explainRow(q) {
+    var fr = C.free(q.f), out = '';
+    if (q.scope) {
+      var e = C.envOf(asg[q.scope - 1]);
+      if (fr.length) out = li(sub('v', q.scope) + ': ' + fr.map(function (x) { return maps(x, e[x]); }).join(', '));
+      return '<ul class="ex">' + out + explain(q.f, e) + '</ul>';
+    }
+    if (!fr.length) return '<ul class="ex">' + explain(q.f, {}) + '</ul>';
+    var names = fr.map(v_).join(', ');
+    return '<ul class="ex">' + li(T(fr.length > 1 ? 'openVars' : 'openOne', names)) + explain(C.closure(q.f), {}) + '</ul>';
+  }
+
+  /* ================= Построение задания ================= */
+  function blankInt() {
+    var n = m.n, grid = function (v) { return I.f.map(function () { return I.f.map(function () { return v; }); }); };
+    return { P: I.f.map(function () { return false; }), H: grid(false), L: grid(false), B: [], cur: [], f: I.f.map(function () { return null; }), g: grid(null), done: {}, open: {} };
+  }
+  function rowState(o) { o.ans = null; o.done = false; o.open = false; return o; }
+  function build() {
+    m = C.genModel(seed, level); asg = C.genAssignments(seed, m); I = C.interp(m);
+    S = {
+      int: blankInt(),
+      truth: C.genTruth(seed, level, syms, m, asg).map(rowState),
+      mark: C.genMark(seed, level, syms, m).map(function (f) { return markState({ f: f }); }),
+      tr: C.genPhrases(seed, level, seed ? syms : SYMS).map(function (p) { return { p: p, text: '', res: null, open: false }; })
+    };
+    customT.forEach(rowState); customX.forEach(markState);
+    active = 0;
+  }
+  function markState(o) { o.marks = I.f.map(function () { return false; }); o.none = false; o.done = false; o.open = false; return o; }
+  var active = 0;
+
+  /* ================= Общая отрисовка ================= */
+  function applyStatic() {
+    document.documentElement.lang = lang; document.title = T('title');
+    [].forEach.call(document.querySelectorAll('[data-i18n]'), function (e) { e.textContent = T(e.getAttribute('data-i18n')); });
+    [].forEach.call(document.querySelectorAll('[data-i18n-aria]'), function (e) { e.setAttribute('aria-label', T(e.getAttribute('data-i18n-aria'))); });
+    [].forEach.call(document.querySelectorAll('.lang button'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    [].forEach.call(document.querySelectorAll('[data-level]'), function (b) { b.setAttribute('aria-pressed', String(!!seed && b.getAttribute('data-level') === level)); });
+    $('book').setAttribute('aria-pressed', String(!seed));
+    $('guides').setAttribute('aria-pressed', String(guides));
+    $('variant').value = seed || '';
+    var box = $('syms'); box.innerHTML = '';
+    ['P'].concat(SYMS.split('')).forEach(function (c) {
+      var l = el('label', 'chk'), i = el('input'); i.type = 'checkbox';
+      i.checked = c === 'P' || !seed || syms.indexOf(c) >= 0; i.disabled = c === 'P'; i.setAttribute('data-k', 'sym' + c);
+      i.addEventListener('change', function () {
+        var base = seed ? syms : SYMS;
+        syms = SYMS.split('').filter(function (d) { return d === c ? i.checked : base.indexOf(d) >= 0; }).join('');
+        if (!seed) seed = rnd();
+        start();
+      });
+      l.appendChild(i); l.appendChild(el('span', '', c === 'c' ? T('symC') : v_(c))); box.appendChild(l);
+    });
+    var tb = $('tabs'); tb.innerHTML = '';
+    TABS.forEach(function (t) {
+      var b = btn('', T('tabs')[t], 'tab' + t, function () { tab = t; render(); setHash(); });
+      b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(t === tab)); b.tabIndex = t === tab ? 0 : -1;
+      b.addEventListener('keydown', function (ev) {
+        var d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? 3 : 0;
+        if (!d) return;
+        ev.preventDefault(); tab = TABS[(TABS.indexOf(tab) + d) % 4]; render(); setHash();
+        document.querySelector('[data-k="tab' + tab + '"]').focus();
+      });
+      tb.appendChild(b);
+    });
+    $('model').innerHTML = modelSvg(m, { guides: guides });
+    var dia = m.layout === 'diamond';
+    $('interp').innerHTML = '<li><h2>' + T('interpHead') + '</h2></li><li><i>a<sub>M</sub></i> = ' + fig(m.a) + ', <i>b<sub>M</sub></i> = ' + fig(m.b) + '</li>' +
+      [T('iP'), T('iH'), T('iL'), T(dia ? 'iBd' : 'iB'), T('iF'), T(dia ? 'iGd' : 'iG')].map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    $('sem').innerHTML = T('sem').map(function (s) { return '<li>' + s.replace(/\b[Mvxd]\b/g, '<i>$&</i>') + '</li>'; }).join('');
+  }
+  function render() {
+    closePop();
+    var act = document.activeElement, k = act && act.getAttribute && act.getAttribute('data-k');
+    applyStatic();
+    var box = $('task'); box.innerHTML = '';
+    ({ int: renderInt, truth: renderTruth, mark: renderMark, tr: renderTr })[tab](box);
+    fit();
+    if (k) { var e = document.querySelector('[data-k="' + k + '"]'); if (e) e.focus({ preventScroll: true }); }
+  }
+  function status(o, k, info, onCheck, onOpen) {
+    var r = el('div', 'rowstatus');
+    var b = btn('btn sm', T('check'), k + 'chk', onCheck); r.appendChild(b);
+    if (o.done) {
+      var s = el('span', 'res ' + info.cls); s.textContent = info.text; s.setAttribute('role', 'status'); r.appendChild(s);
+      if (info.cls !== 'muted') { var t = btn('linkbtn', T(o.open ? 'hide' : 'breakdown'), k + 'bd', onOpen); t.setAttribute('aria-expanded', String(!!o.open)); r.appendChild(t); }
+    }
+    return r;
+  }
+  function info(answered, errs) {
+    return !answered ? { cls: 'muted', text: T('noAnswer') } : errs ? { cls: 'bad', text: T('errors', errs) } : { cls: 'ok', text: T('correct') };
+  }
+  function footer(box, items, isDone, isOk, checkAll, reset, extra) {
+    var a = el('div', 'actions');
+    a.appendChild(btn('btn primary', T('checkAll'), 'all', checkAll));
+    a.appendChild(btn('btn', T('reset'), 'reset', reset));
+    if (extra) a.appendChild(extra);
+    box.appendChild(a);
+    var d = items.filter(isDone).length, r = items.filter(function (i) { return isDone(i) && isOk(i); }).length, p = el('p'); p.id = 'summary'; p.setAttribute('aria-live', 'polite');
+    if (d) { p.textContent = r === items.length ? T('allOk') : T('total', r, d, items.length); if (r === items.length) p.className = 'ok'; }
+    box.appendChild(p);
+  }
+  var CHECK = '<svg class="i-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var CROSS = '<svg class="i-cross" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  function cell(val, right, done, aria, k, fn) {
+    var l = el('label', 'cell' + (done ? (val && right ? ' r-hit' : val ? ' r-extra' : right ? ' r-miss' : '') : '')), i = el('input');
+    i.type = 'checkbox'; i.checked = val; i.setAttribute('aria-label', aria); i.setAttribute('data-k', k);
+    i.addEventListener('change', function () { fn(i.checked); render(); });
+    l.appendChild(i); l.appendChild(el('span', 'box', CHECK + CROSS));
+    return l;
+  }
+  function legend(box) {
+    box.appendChild(el('div', 'legend', [['hit', CHECK], ['extra', CROSS], ['miss', CHECK]].map(function (q) {
+      return '<span class="lg"><span class="sw sw-' + q[0] + '">' + q[1] + '</span>' + T('lg' + q[0].charAt(0).toUpperCase() + q[0].slice(1)) + '</span>';
+    }).join('')));
+  }
+
+  /* ================= 1. Интерпретация ================= */
+  function secList() { return ['P', 'H', 'L', 'B', 'f', 'g'].filter(function (s) { return s === 'P' || !seed || syms.indexOf(s) >= 0; }); }
+  function inRel(s, i, j) { return C[s](m, i, j); }
+  function secInfo(s) {
+    var A = S.int, e = 0, any = false, i, j;
+    if (s === 'P') A.P.forEach(function (v, i) { any = any || v; if (v !== C.P(m, i)) e++; });
+    else if (s === 'H' || s === 'L') for (i = 0; i < m.n; i++) for (j = 0; j < m.n; j++) { any = any || A[s][i][j]; if (A[s][i][j] !== inRel(s, i, j)) e++; }
+    else if (s === 'B') {
+      any = A.B.length > 0;
+      A.B.forEach(function (t) { if (!C.B(m, t[0], t[1], t[2])) e++; });
+      e += missB().length;
+    }
+    else if (s === 'f') A.f.forEach(function (v, i) { any = any || v !== null; if (v !== I.f[i]) e++; });
+    else for (i = 0; i < m.n; i++) for (j = 0; j < m.n; j++) { any = any || A.g[i][j] !== null; if (A.g[i][j] !== I.g[i][j]) e++; }
+    return info(any, e);
+  }
+  function missB() { var h = {}; S.int.B.forEach(function (t) { h[t.join()] = 1; }); return I.B.filter(function (t) { return !h[t.join()]; }); }
+  function tup(t) { return t.length === 1 ? fig(t[0]) : '<span class="nw">(' + t.map(fig).join(', ') + ')</span>'; }
+  function secAnswer(s) {
+    var name = '<i>' + s + '<sub>M</sub></i>';
+    if (s === 'f') return name + ': ' + I.f.map(function (v, i) { return fig(i) + ' ↦ ' + fig(v); }).join(', ');
+    if (s === 'g') {
+      var rows = [];
+      for (var i = 0; i < m.n; i++) for (var j = i; j < m.n; j++) rows.push('<span class="nw"><i>g</i>(' + fig(i) + ', ' + fig(j) + ') = ' + fig(I.g[i][j]) + '</span>');
+      return rows.join('; ') + '; <i>g</i>(<i>x</i>, <i>y</i>) = <i>g</i>(<i>y</i>, <i>x</i>)';
+    }
+    return name + ' = {' + I[s].map(function (t) { return tup([].concat(t)); }).join(', ') + '}';
+  }
+  function pickCell(val, right, done, aria, k, set) {
+    var b = el('button', 'pickcell' + (done ? (val === null ? ' miss' : val === right ? ' good' : ' wrong') : ''), val === null ? '?' : fig(val));
+    b.type = 'button'; b.setAttribute('data-k', k); b.setAttribute('aria-haspopup', 'true');
+    b.setAttribute('aria-label', aria + ': ' + (val === null ? T('choose') : figName(val)));
+    b.addEventListener('click', function (ev) { ev.stopPropagation(); openPop(b, set); });
+    return b;
+  }
+  var pop = null;
+  function closePop() { if (pop) { pop.remove(); pop = null; } }
+  function openPop(b, set) {
+    closePop();
+    pop = el('div', 'pop'); pop.setAttribute('role', 'group'); pop.setAttribute('aria-label', T('choose'));
+    var own = b.getAttribute('data-k');
+    function done(v) { set(v); b.focus({ preventScroll: true }); render(); }
+    m.figs.forEach(function (_, i) {
+      var p = el('button', 'pickcell', fig(i)); p.type = 'button'; p.setAttribute('aria-label', figName(i));
+      p.addEventListener('click', function (e) { e.stopPropagation(); done(i); }); pop.appendChild(p);
+    });
+    var x = el('button', 'pickcell', '×'); x.type = 'button'; x.setAttribute('aria-label', T('clear')); x.addEventListener('click', function (e) { e.stopPropagation(); done(null); }); pop.appendChild(x);
+    pop.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closePop(); b.focus(); }
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, ks = [].slice.call(pop ? pop.children : []);
+      if (d) { e.preventDefault(); ks[(ks.indexOf(document.activeElement) + d + ks.length) % ks.length].focus(); }
+    });
+    document.body.appendChild(pop);
+    var r = b.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, document.documentElement.clientWidth - w - 8)) + window.scrollX + 'px';
+    var below = r.bottom + 6 + pop.offsetHeight < window.innerHeight;
+    pop.style.top = (below ? r.bottom + 6 : r.top - pop.offsetHeight - 6) + window.scrollY + 'px';
+    pop.firstChild.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', closePop);
+
+  function renderInt(box) {
+    var A = S.int, list = secList();
+    box.appendChild(el('p', 'task-lead', T('intLead')));
+    list.forEach(function (s) {
+      var sec = el('div', 'sec'), done = !!A.done[s];
+      function touch() { A.done[s] = false; A.open[s] = false; }
+      sec.appendChild(el('h3', '', '<i>' + s + '<sub>M</sub></i>'));
+      sec.appendChild(el('p', 'how', T('h' + s.toUpperCase() + '')));
+      if (s === 'B') renderB(sec, done, touch);
+      else {
+        var one = s === 'P' || s === 'f', tb = el('table', 'matrix'), tr = el('tr'), i, j;
+        if (!one) tr.appendChild(el('th', 'corner', 'x \\ y'));
+        else tr.appendChild(el('th', 'corner', 'x'));
+        for (j = 0; j < m.n; j++) { var th = el('th', '', fig(j)); th.scope = 'col'; tr.appendChild(th); }
+        var hd = el('thead'); hd.appendChild(tr); tb.appendChild(hd);
+        var bd = el('tbody'); tb.appendChild(bd);
+        for (i = 0; i < (one ? 1 : m.n); i++) {
+          tr = el('tr');
+          var rh = el('th', one ? 'corner' : '', one ? (s === 'P' ? '<i>P<sub>M</sub></i>' : 'f(x)') : fig(i)); rh.scope = 'row'; tr.appendChild(rh);
+          for (j = 0; j < m.n; j++) (function (i, j) {
+            var td = el('td'), k = s + i + '_' + j, c;
+            if (s === 'P') c = cell(A.P[j], C.P(m, j), done, 'P: ' + figName(j), k, function (v) { A.P[j] = v; touch(); });
+            else if (s === 'f') c = pickCell(A.f[j], I.f[j], done, 'f: ' + figName(j), k, function (v) { A.f[j] = v; touch(); });
+            else if (s === 'g') c = pickCell(A.g[i][j], I.g[i][j], done, T('cellR', 'g', figName(i), figName(j)), k, function (v) { A.g[i][j] = v; touch(); });
+            else c = cell(A[s][i][j], inRel(s, i, j), done, T('cellR', s, figName(i), figName(j)), k, function (v) { A[s][i][j] = v; touch(); });
+            td.appendChild(c); tr.appendChild(td);
+          })(i, j);
+          bd.appendChild(tr);
+        }
+        var w = el('div', 'table-wrap'); w.appendChild(tb); sec.appendChild(w);
+      }
+      sec.appendChild(status({ done: done, open: A.open[s] }, 'int' + s, secInfo(s), function () { A.done[s] = true; render(); }, function () { A.open[s] = !A.open[s]; render(); }));
+      if (done && A.open[s]) sec.appendChild(el('div', 'bd', '<div class="setout">' + secAnswer(s) + '</div>'));
+      box.appendChild(sec);
+    });
+    footer(box, list, function (s) { return A.done[s]; }, function (s) { return secInfo(s).cls === 'ok'; },
+      function () { list.forEach(function (s) { A.done[s] = true; }); render(); }, function () { S.int = blankInt(); render(); });
+    if (list.some(function (s) { return A.done[s]; })) legend(box);
+  }
+  function renderB(sec, done, touch) {
+    var A = S.int, row = el('div', 'figrow');
+    m.figs.forEach(function (_, i) {
+      var b = el('button', 'pickcell', fig(i)); b.type = 'button'; b.setAttribute('data-k', 'B' + i); b.setAttribute('aria-label', figName(i));
+      b.addEventListener('click', function () {
+        A.cur.push(i);
+        if (A.cur.length === 3) {
+          var key = A.cur.join();
+          if (!A.B.some(function (t) { return t.join() === key; })) { A.B.push(A.cur); touch(); }
+          A.cur = [];
+        }
+        render();
+      });
+      row.appendChild(b);
+    });
+    row.appendChild(el('span', 'triple', '(' + [0, 1, 2].map(function (i) { return '<span class="slot' + (i === A.cur.length ? ' cur' : '') + '">' + (i < A.cur.length ? fig(A.cur[i]) : '') + '</span>'; }).join(', ') + ')'));
+    var bk = btn('linkbtn', T('back'), 'Bback', function () { A.cur.pop(); render(); });
+    if (A.cur.length) row.appendChild(bk);
+    sec.appendChild(row);
+    if (A.B.length) sec.appendChild(el('p', 'how', T('chosen') + A.B.length));
+    var ul = el('ul', 'chips');
+    A.B.forEach(function (t, i) {
+      var c = el('li', 'chip' + (done ? (C.B(m, t[0], t[1], t[2]) ? ' good' : ' wrong') : ''), tup(t)), x = btn('rm', '×', 'Brm' + i, function () { A.B.splice(i, 1); touch(); render(); });
+      x.setAttribute('aria-label', T('removeTriple') + ' ' + t.map(function (d) { return figName(d); }).join(', '));
+      c.appendChild(x); ul.appendChild(c);
+    });
+    sec.appendChild(ul);
+    var ms = missB();
+    if (done && A.B.length && ms.length) {
+      sec.appendChild(el('p', 'how', T('missed')));
+      sec.appendChild(el('ul', 'chips', ms.map(function (t) { return '<li class="chip miss">' + tup(t) + '</li>'; }).join('')));
+    }
+  }
+
+  /* ================= 2. Верно или неверно ================= */
+  function scopePre(s) { return s ? ['M, v_' + s + ' \\models ', 'M, v' + s + ' ⊨ '] : ['M \\models ', 'M ⊨ ']; }
+  function renderTruth(box) {
+    var rows = S.truth.concat(customT), num = 0;
+    box.appendChild(el('p', 'task-lead', T('truthLead')));
+    var g1 = S.truth.filter(function (q) { return q.scope; }), g2 = S.truth.filter(function (q) { return !q.scope; });
+    group(T('asgHead'), g1, asg.map(function (a, i) {
+      return '<br><span>' + sub('v', i + 1) + ': ' + maps('x', a.x) + ', ' + maps('y', a.y) + ', ' + T('rest') + ' ↦ ' + fig(a.rest) + '</span>';
+    }).join(''));
+    group(T('modelHead'), g2, '');
+    if (customT.length) group(T('mineHead'), customT, '');
+    function group(title, list, extra) {
+      box.appendChild(el('p', 'grp', title + extra));
+      var ul = el('ul', 'trows');
+      list.forEach(function (q) { ul.appendChild(line(q, num++)); });
+      box.appendChild(ul);
+    }
+    function line(q, i) {
+      var right = C.rowValue(q, m, asg), it = el('li'), ln = el('div', 'tline');
+      ln.appendChild(el('span', 'num', '(' + (i + 1) + ')'));
+      ln.appendChild(el('span', 'formula', math(q.f, scopePre(q.scope))));
+      var sg = el('div', 'seg tf'); sg.setAttribute('role', 'group'); sg.setAttribute('aria-label', '(' + (i + 1) + ')');
+      [true, false].forEach(function (v) {
+        var b = btn(q.done && q.ans === v ? (v === right ? 'good' : 'wrong') : '', T(v ? 'yes' : 'no'), 'tf' + i + v, function () { q.ans = q.ans === v ? null : v; q.done = q.open = false; render(); });
+        b.setAttribute('aria-pressed', String(q.ans === v)); sg.appendChild(b);
+      });
+      ln.appendChild(sg);
+      if (q.mine) ln.appendChild(rmBtn(i, function () { customT.splice(customT.indexOf(q), 1); render(); }));
+      it.appendChild(ln);
+      it.appendChild(status(q, 'tf' + i, q.ans === null ? info(false) : { cls: q.ans === right ? 'ok' : 'bad', text: T(q.ans === right ? 'right' : 'wrong') }, function () { q.done = true; render(); }, function () { q.open = !q.open; render(); }));
+      if (q.done && q.open) it.appendChild(el('div', 'bd', explainRow(q)));
+      return it;
+    }
+    footer(box, rows, function (q) { return q.done; }, function (q) { return q.ans === C.rowValue(q, m, asg); },
+      function () { rows.forEach(function (q) { q.done = true; }); render(); }, function () { rows.forEach(rowState); render(); }, customBtn('truth'));
+    customForm(box, 'truth');
+  }
+  function rmBtn(i, fn) { var x = btn('rm', '×', 'rm' + i, fn); x.setAttribute('aria-label', T('remove') + (i + 1)); return x; }
+
+  /* ================= 3. Отметить фигуры ================= */
+  function markErrs(q) {
+    var e = 0, st = C.sat(q.f, m);
+    q.marks.forEach(function (v, i) { if (v !== st.indexOf(i) >= 0) e++; });
+    if (q.none !== !st.length) e++;
+    return e;
+  }
+  function answeredM(q) { return q.none || q.marks.some(Boolean); }
+  function renderMark(box) {
+    var rows = S.mark.concat(customX);
+    box.appendChild(el('p', 'task-lead', T('markLead').replace(/\bx\b/, '<i>x</i>')));
+    if (S.mark.length < 4) box.appendChild(el('p', 'notice', T('few')));
+    var tb = el('table', 'grid'), hd = el('thead'), tr = el('tr'), bd = el('tbody');
+    tb.id = 'grid'; tb.style.setProperty('--cols', m.n + 1);
+    tr.appendChild(el('th', 'fcol', T('formula')));
+    m.figs.forEach(function (_, i) { var th = el('th', '', fig(i)); th.scope = 'col'; tr.appendChild(th); });
+    tr.appendChild(el('th', 'nonecol', '<span class="nonehead">' + T('none') + '</span>'));
+    hd.appendChild(tr); tb.appendChild(hd); tb.appendChild(bd);
+    rows.forEach(function (q, i) {
+      var st = C.sat(q.f, m), r = el('tr'), td = el('td', 'fcol'), h = el('div', 'fhead');
+      function touch() { q.done = q.open = false; }
+      h.appendChild(el('span', 'num', '(' + (i + 1) + ')')); h.appendChild(el('span', 'formula', math(q.f)));
+      if (q.mine) { h.appendChild(el('span', 'mine', T('mine'))); h.appendChild(rmBtn(i, function () { customX.splice(customX.indexOf(q), 1); render(); })); }
+      td.appendChild(h);
+      td.appendChild(status(q, 'mk' + i, info(answeredM(q), markErrs(q)), function () { q.done = true; render(); }, function () { q.open = !q.open; render(); }));
+      r.appendChild(td);
+      var show = q.done && answeredM(q);
+      m.figs.forEach(function (_, d) {
+        var c = el('td'); c.appendChild(cell(q.marks[d], st.indexOf(d) >= 0, show, T('cellAria', i + 1, figName(d)), 'm' + i + '_' + d, function (v) { q.marks[d] = v; if (v) q.none = false; touch(); })); r.appendChild(c);
+      });
+      var nc = el('td', 'nonecol'); nc.appendChild(cell(q.none, !st.length, show, T('noneAria', i + 1), 'm' + i + '_n', function (v) { q.none = v; if (v) q.marks = q.marks.map(function () { return false; }); touch(); })); r.appendChild(nc);
+      bd.appendChild(r);
+      if (q.done && q.open) {
+        var b = el('tr', 'bd'), bt = el('td'); bt.colSpan = m.n + 2;
+        bt.innerHTML = '<ul class="ex" style="border:0;padding:0;margin:0">' + m.figs.map(function (_, d) {
+          var e = { x: d }; var h = maps('x', d) + verdict(C.ev(q.f, m, e)) + ': ' + brief(q.f, e);
+          return q.f.t === 'at' ? li(h) : '<li><details class="more"><summary>' + h + '</summary><ul class="ex">' + explain(q.f, e) + '</ul></details></li>';
+        }).join('') + '</ul>';
+        b.appendChild(bt); bd.appendChild(b);
+      }
+    });
+    var w = el('div', 'table-wrap'); w.appendChild(tb); box.appendChild(w);
+    footer(box, rows, function (q) { return q.done; }, function (q) { return answeredM(q) && !markErrs(q); },
+      function () { rows.forEach(function (q) { q.done = true; }); render(); }, function () { rows.forEach(markState); render(); }, customBtn('mark'));
+    if (rows.some(function (q) { return q.done; })) legend(box);
+    customForm(box, 'mark');
+  }
+  function fit() {
+    var g = $('grid'); if (!g) return;
+    g.classList.remove('compact', 'stacked');
+    var w = g.parentNode;
+    if (w.scrollWidth > w.clientWidth + 1) g.classList.add('compact');
+    if (w.scrollWidth > w.clientWidth + 1) { g.classList.remove('compact'); g.classList.add('stacked'); }
+  }
+
+  /* ================= Ввод формул ================= */
+  function palette(input) {
+    var p = el('div', 'palette');
+    ['∀', '∃', '¬', '∧', '∨', '→', '↔', '=', '(', ')', ',', 'x', 'y', 'z', 'a', 'b', 'P', 'H', 'L', 'B', 'f', 'g'].forEach(function (s) {
+      var b = el('button', /[a-zA-Z]/.test(s) ? 'atom' : ''); b.type = 'button'; b.textContent = s;
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.addEventListener('click', function () {
+        var t = /[PHLBfg]/.test(s) ? s + '(' : '∧∨→↔='.indexOf(s) >= 0 ? ' ' + s + ' ' : s === ',' ? ', ' : s;
+        var i = input.selectionStart, j = input.selectionEnd;
+        if (i === null) i = j = input.value.length;
+        input.value = input.value.slice(0, i) + t + input.value.slice(j);
+        input.focus(); input.setSelectionRange(i + t.length, i + t.length);
+        input.dispatchEvent(new Event('input'));
+      });
+      p.appendChild(b);
+    });
+    return p;
+  }
+  function preview(p, text, strict) {
+    p.className = 'preview';
+    if (!text.trim() && !strict) { p.innerHTML = ''; return null; }
+    var r = C.parse(text);
+    if (r.f) { p.innerHTML = math(r.f); return r.f; }
+    p.textContent = errText(r); p.classList.add('muted');
+    if (strict) p.innerHTML = '<span class="err">' + p.innerHTML + '</span>';
+    return null;
+  }
+  function inputBox(k, aria, value) {
+    var i = el('input'); i.type = 'text'; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('autocapitalize', 'off'); i.setAttribute('data-k', k); i.setAttribute('aria-label', aria); i.value = value; return i;
+  }
+  function customBtn(kind) {
+    if (form[kind]) return null;
+    return btn('btn', T('customOpen'), 'copen', function () { form[kind] = { text: '', scope: 0 }; render(); document.querySelector('[data-k="cin"]').focus(); });
+  }
+  function customForm(box, kind) {
+    var st = form[kind]; if (!st) return;
+    var fm = el('form', 'custom'), row = el('div', 'custom-row'), inp = inputBox('cin', T('customLabel'), st.text), pv = el('p', 'preview');
+    fm.noValidate = true; pv.setAttribute('aria-live', 'polite');
+    if (kind === 'truth') {
+      var sc = el('div', 'scope', '<span class="level-label">' + T('scope') + '</span>'), sg = el('div', 'seg');
+      [0, 1, 2].forEach(function (s) {
+        var b = btn('', '', 'scope' + s, function () { st.scope = s; render(); });
+        b.innerHTML = s ? '<i>M</i>, ' + sub('v', s) + ' ⊨ <i>φ</i>' : '<i>M</i> ⊨ <i>φ</i>';
+        b.setAttribute('aria-pressed', String(st.scope === s)); sg.appendChild(b);
+      });
+      sc.appendChild(sg); fm.appendChild(sc);
+    }
+    fm.appendChild(row); row.appendChild(inp);
+    var add = el('button', 'btn primary'); add.type = 'submit'; add.textContent = T('customAdd'); row.appendChild(add);
+    row.appendChild(btn('btn', T('cancel'), 'ccancel', function () { form[kind] = null; render(); }));
+    fm.appendChild(palette(inp)); fm.appendChild(pv); fm.appendChild(el('p', 'hint')).textContent = T('hint');
+    inp.addEventListener('input', function () { st.text = inp.value; preview(pv, inp.value); });
+    preview(pv, st.text);
+    fm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = preview(pv, inp.value, true), er = '';
+      if (!f) return;
+      var list = kind === 'truth' ? S.truth.concat(customT) : S.mark.concat(customX), tx = C.toTxt(f);
+      if (kind === 'mark' && C.free(f).some(function (v) { return v !== 'x'; })) er = T('errXonly');
+      else if (list.some(function (q) { return C.toTxt(q.f) === tx && (kind === 'mark' || q.scope === st.scope); })) er = T('errDup');
+      if (er) { pv.innerHTML = '<span class="err">' + er + '</span>'; return; }
+      if (kind === 'truth') customT.push(rowState({ f: f, scope: st.scope, mine: true })); else customX.push(markState({ f: f, mine: true }));
+      st.text = ''; render(); document.querySelector('[data-k="cin"]').focus();
+    });
+    box.appendChild(fm);
+  }
+
+  /* ================= 4. Перевод ================= */
+  function checkTr(q) {
+    var r = C.parse(q.text);
+    if (!r.f) { q.res = { err: r }; return; }
+    var fr = C.free(r.f);
+    if (fr.length) { q.res = { free: fr }; return; }
+    q.res = C.checkTranslation(r.f, q.p, m);
+  }
+  function renderTr(box) {
+    box.appendChild(el('p', 'task-lead', T('trLead')));
+    S.tr.forEach(function (q, i) {
+      var c = el('form', 'card' + (i === active ? ' active' : '')), row = el('div', 'custom-row'), inp = inputBox('tr' + i, T('inputAria') + (i + 1), q.text), pv = el('p', 'preview'), out = el('div');
+      c.noValidate = true;
+      c.appendChild(el('p', 'phrase', '<span class="num">(' + (i + 1) + ')</span> ' + phraseHtml(q.p[lang])));
+      if (q.p.eq) c.appendChild(el('p', 'hint', T('eqHint')));
+      row.appendChild(inp); c.appendChild(row);
+      var ck = el('button', 'btn'); ck.type = 'submit'; ck.textContent = T('check'); ck.setAttribute('data-k', 'trc' + i); row.appendChild(ck);
+      row.appendChild(btn('btn', T(q.open ? 'hideAnswer' : 'answer'), 'tra' + i, function () { q.open = !q.open; render(); }));
+      c.appendChild(palette(inp)); c.appendChild(pv); c.appendChild(out);
+      preview(pv, q.text);
+      inp.addEventListener('focus', function () {
+        active = i;
+        [].forEach.call(box.querySelectorAll('.card'), function (e) { e.classList.toggle('active', e === c); });
+      });
+      inp.addEventListener('input', function () { q.text = inp.value; q.res = null; out.innerHTML = ''; preview(pv, inp.value); });
+      c.addEventListener('submit', function (e) { e.preventDefault(); checkTr(q); render(); });
+      out.setAttribute('role', 'status'); out.innerHTML = trResult(q);
+      if (q.open) c.appendChild(el('div', 'bd', q.p.f.map(function (f, j) { return '<div class="setout">' + T(j ? 'refOr' : 'refAns') + ' ' + math(f) + '</div>'; }).join('') + '<div class="setout">' + T('trHere', C.ev(q.p.f[0], m, {})) + '</div>'));
+      box.appendChild(c);
+    });
+    box.appendChild(el('p', 'hint')).textContent = T('hint');
+    footer(box, S.tr, function (q) { return q.res; }, function (q) { return q.res.ok; },
+      function () { S.tr.forEach(checkTr); render(); }, function () { S.tr.forEach(function (q) { q.text = ''; q.res = null; q.open = false; }); render(); });
+  }
+  function phraseHtml(s) {
+    s = s.replace(/g\(([ax]), ([ab])\)/g, function (_, p, q) { return '\u0001g\u0002(\u0001' + p + '\u0002, \u0001' + q + '\u0002)'; });
+    // в английских фразах «a» — ещё и артикль: константой считаем её только в нужных местах
+    s = lang === 'ru' ? s.replace(/(^|[ ])([abgx])(?=[ ,]|$)/g, '$1\u0001$2\u0002')
+      : s.replace(/(^|[ ])([bgx])(?=[ ,]|$)/g, '$1\u0001$2\u0002').replace(/(^|[ ])a(?=( is| itself| and |,| clockwise|$))/g, '$1\u0001a\u0002');
+    return s.replace(/\u0001/g, '<i>').replace(/\u0002/g, '</i>');
+  }
+  function trResult(q) {
+    var r = q.res;
+    if (!r) return '';
+    if (r.err) return '<p class="res bad">' + el('p', '', '').textContent + escapeHtml(errText(r.err)) + '</p>';
+    if (r.free) return '<p class="res bad">' + T('trFree', r.free.map(v_).join(', ')) + '</p>';
+    if (r.ok) return '<p class="res ok">' + T(q.p.f.length > 1 ? 'trOkRead' : 'trOk') + '</p><p class="hint">' + T('trHere', C.ev(q.p.f[r.reading], m, {})) + '</p>';
+    var cur = r.counter === m, p = C.parse(q.text).f, ab = C.symbols(p).c || C.symbols(q.p.f[0]).c;
+    return '<p class="res bad">' + T('trBad') + '</p><div>' + T(cur ? 'trCounterCur' : 'trCounter') + T('trDiff', r.pv, r.uv) + '</div>' + (cur ? '' : modelSvg(r.counter, { mini: true, ab: ab }));
+  }
+  function escapeHtml(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* ================= Управление ================= */
+  function rnd() { return 1 + Math.floor(Math.random() * 99999); }
+  var lastHash = '';
+  function setHash() {
+    var h = '#v=' + seed + '&t=' + tab + (seed ? '&d=' + level + (syms === SYMS ? '' : '&sym=' + (syms || 'none')) : '') + '&lang=' + lang;
+    lastHash = h;
+    if (location.hash !== h) try { history.replaceState(null, '', h); } catch (e) { location.hash = h; }
+  }
+  function readHash() {
+    var h = location.hash || '', q;
+    if ((q = /lang=(ru|en)/.exec(h))) lang = q[1]; else if ((q = store('lang')) === 'ru' || q === 'en') lang = q;
+    if ((q = /[#&]v=(\d{1,5})/.exec(h))) seed = +q[1];
+    if ((q = /[#&]t=(int|truth|mark|tr)\b/.exec(h))) tab = q[1];
+    if ((q = /[#&]d=(easy|medium|hard)/.exec(h))) level = q[1];
+    q = /[#&]sym=([a-zA-Z]+)/.exec(h);
+    syms = q ? SYMS.split('').filter(function (c) { return q[1] !== 'none' && q[1].indexOf(c) >= 0; }).join('') : SYMS;
+  }
+  function start() { $('variant-msg').textContent = ''; build(); render(); setHash(); }
+  $('open').addEventListener('click', function () {
+    var s = $('variant').value.trim();
+    if (!/^\d{1,5}$/.test(s)) { $('variant-msg').textContent = T('badVariant'); return; }
+    seed = +s; start();
+  });
+  $('variant').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('open').click(); });
+  $('book').addEventListener('click', function () { seed = 0; start(); });
+  $('new').addEventListener('click', function () { var s; do { s = rnd(); } while (s === seed); seed = s; start(); });
+  $('guides').addEventListener('click', function () { guides = !guides; render(); });
+  [].forEach.call(document.querySelectorAll('[data-level]'), function (b) {
+    b.addEventListener('click', function () { level = b.getAttribute('data-level'); if (!seed) seed = rnd(); start(); });
+  });
+  [].forEach.call(document.querySelectorAll('.lang button'), function (b) {
+    b.addEventListener('click', function () { lang = b.getAttribute('data-lang'); store('lang', lang); render(); setHash(); });
+  });
+  window.addEventListener('hashchange', function () { if (location.hash !== lastHash) { readHash(); start(); } });
+  window.addEventListener('resize', fit);
+  window.__onMathReady = function () { mathOn = true; render(); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  readHash(); start();
+})();
+</script>
+</body>
+</html>
