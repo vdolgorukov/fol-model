@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem("fol-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <title>Формулы логики предикатов в модели</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -303,6 +304,10 @@ ul.ex li{margin:.25rem 0;line-height:1.7}
 @media (max-width:880px){.model{max-width:260px}}
 @media (min-width:881px){.left{position:sticky;top:1rem}}
 @media (max-width:520px){.matrix th,.matrix td{min-width:34px}.matrix .cell{width:36px}.tline .seg{margin-left:2.5em}}
+.prefs{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.3rem;flex-shrink:0}
+.prefs .lang{margin-top:0}
+.theme button{letter-spacing:0}
+@media (max-width:880px){.top{flex-direction:column}}
 .nw{white-space:nowrap}
 .sec .table-wrap{padding:0 4px 5px 0}
 .bd .setout,ul.ex li{overflow-x:auto;overflow-y:hidden}
@@ -335,8 +340,13 @@ window.MathJax = {
       <h1 data-i18n="title"></h1>
       <p class="lead" data-i18n="lead"></p>
     </div>
+    <div class="prefs">
+    <div class="theme seg" role="group" data-i18n-aria="themeLabel">
+      <button type="button" data-theme-set="auto" data-i18n="themeAuto"></button><button type="button" data-theme-set="light" data-i18n="themeLight"></button><button type="button" data-theme-set="dark" data-i18n="themeDark"></button>
+    </div>
     <div class="lang seg" role="group" aria-label="Language">
       <button type="button" data-lang="ru" lang="ru" aria-label="Русский">RU</button><button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+    </div>
     </div>
   </header>
   <div class="toolbar">
@@ -1033,6 +1043,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     ru: {
       title: 'Формулы логики предикатов в модели',
       lead: 'Фигуры образуют универсум модели M. Найдите интерпретацию символов, оцените формулы, отметьте фигуры, на которых формула истинна, и запишите фразы на языке логики предикатов.',
+      themeLabel: 'Цветовая схема', themeAuto: 'Авто', themeLight: 'Светлая', themeDark: 'Тёмная',
       variant: 'Вариант', open: 'Открыть', newTask: 'Новое задание',
       level: 'Сложность', easy: 'Лёгкое', medium: 'Среднее', hard: 'Сложное',
       symLabel: 'Символы в формулах', symC: 'константы a, b',
@@ -1098,6 +1109,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     en: {
       title: 'First-Order Formulas in a Model',
       lead: 'The figures form the domain of the model M. Find the interpretation of the symbols, evaluate formulas, mark the figures a formula is true of, and translate phrases into first-order logic.',
+      themeLabel: 'Colour theme', themeAuto: 'Auto', themeLight: 'Light', themeDark: 'Dark',
       variant: 'Variant', open: 'Open', newTask: 'New task',
       level: 'Difficulty', easy: 'Easy', medium: 'Medium', hard: 'Hard',
       symLabel: 'Symbols in formulas', symC: 'constants a, b',
@@ -1784,6 +1796,16 @@ if (typeof module !== 'undefined') module.exports = Core;
   [].forEach.call(document.querySelectorAll('.lang button'), function (b) {
     b.addEventListener('click', function () { lang = b.getAttribute('data-lang'); store('lang', lang); render(); setHash(); });
   });
+  // цветовая схема: авто (как в системе), светлая, тёмная
+  function applyTheme(t) {
+    if (t !== 'light' && t !== 'dark') t = 'auto';
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+    [].forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-theme-set') === t)); });
+  }
+  [].forEach.call(document.querySelectorAll('[data-theme-set]'), function (b) {
+    b.addEventListener('click', function () { var t = b.getAttribute('data-theme-set'); store('theme', t); applyTheme(t); });
+  });
+  applyTheme(store('theme'));
   window.addEventListener('hashchange', function () { if (location.hash !== lastHash) { readHash(); start(); } });
   window.addEventListener('resize', fit);
   window.__onMathReady = function () { mathOn = true; render(); };
